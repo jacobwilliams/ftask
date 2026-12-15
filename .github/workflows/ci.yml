@@ -39,8 +39,14 @@ jobs:
       - name: Compiler version
         run: pixi run gfortran --version
 
+      # the OpenMP features the scheduler uses, without ftask
+      - name: OpenMP check
+        timeout-minutes: 3
+        run: pixi run omp-check
+
       # Debug build, instrumented; only src/ is reported.
       - name: Test (debug, coverage)
+        timeout-minutes: 10
         if: matrix.coverage
         run: pixi run -e coverage coverage-test
 
@@ -57,16 +63,19 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
-      # the remaining steps run even if an earlier one failed
+      # the remaining steps run even if an earlier one failed (including the OpenMP check)
       - name: Test (release, OpenMP)
+        timeout-minutes: 10
         if: ${{ !cancelled() }}
         run: pixi run test
 
       - name: Test (runtime checks)
+        timeout-minutes: 10
         if: ${{ !cancelled() }}
         run: pixi run test-debug
 
       - name: Test (without OpenMP)
+        timeout-minutes: 10
         if: ${{ !cancelled() }}
         run: pixi run test-serial
 

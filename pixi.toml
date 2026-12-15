@@ -11,6 +11,8 @@ test = "fpm test --profile release"
 test-debug = "fpm test --flag '-g -O0 -fcheck=all,no-array-temps -fbacktrace -Wall -Wextra -Wimplicit-interface'"
 test-serial = { cmd = "fpm test --profile release", cwd = "ci/serial" }
 examples = "fpm run --example --all --profile release"
+# OpenMP check without ftask (tells an ftask bug from a compiler/runtime problem)
+omp-check = { cmd = "mkdir -p build/omp_check && gfortran -fopenmp -O2 -J build/omp_check ci/omp_check/omp_check.f90 -o build/omp_check/omp_check.exe && ./build/omp_check/omp_check.exe && gfortran -fopenmp -O0 -g -fcheck=all,no-array-temps -fbacktrace -J build/omp_check ci/omp_check/omp_check.f90 -o build/omp_check/omp_check_debug.exe && ./build/omp_check/omp_check_debug.exe", description = "Check OpenMP tasks and atomics, without ftask" }
 
 [dependencies]
 gfortran = ">=16.2.0,<16.3"
