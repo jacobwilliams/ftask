@@ -8,6 +8,7 @@
     use testdrive, only: run_testsuite, new_testsuite, testsuite_type
     use test_graph_suite, only: collect_graph_suite
     use test_execute_suite, only: collect_execute_suite
+    use test_data_suite, only: collect_data_suite
     !$ use omp_lib
 
     implicit none
@@ -20,7 +21,8 @@
     stat = 0
     testsuites = [ &
         new_testsuite('graph',   collect_graph_suite), &
-        new_testsuite('execute', collect_execute_suite) ]
+        new_testsuite('execute', collect_execute_suite), &
+        new_testsuite('data',    collect_data_suite) ]
 
     do i = 1, size(testsuites)
         write(error_unit,'(A)') 'Testing: '//testsuites(i)%name

@@ -21,6 +21,8 @@
     module ftask_graph_module
 
     use ftask_kinds
+    use ftask_constants
+    use ftask_context_module, only: task_context, data_store, new_context
     use ftask_task_module
     use iso_fortran_env, only: int64, output_unit
     !$ use omp_lib
@@ -65,6 +67,9 @@
         integer(ip),dimension(:),allocatable :: succ_ptr  !! successors (tasks that depend on task i) are
                                                           !! succ(succ_ptr(i):succ_ptr(i+1)-1)
         integer(ip),dimension(:),allocatable :: succ
+        integer(ip),dimension(:),allocatable :: succ_slot !! for successor edge k, the position of the
+                                                          !! edge in the successor's part of `pred`
+                                                          !! (where its inbox slot is)
 
         ! state of a run:
         logical :: running = .false.
@@ -73,6 +78,7 @@
         integer :: abort = 0          !! set to 1 by a failed task when `on_error = FTASK_STOP_ALL`
         integer(ip) :: seq = 0_ip     !! counter of start and end events
         integer :: num_threads = 1    !! number of threads in the run
+        type(data_store),pointer :: store => null() !! data sent between tasks (only during a run)
         integer(int64) :: clock_start = 0_int64
         integer(int64) :: clock_rate = 1_int64
         real(wp) :: wall_time = 0.0_wp !! duration of the last run, in seconds
@@ -518,11 +524,14 @@
     end do
     if (allocated(me%succ)) deallocate(me%succ)
     allocate(me%succ(size(me%pred)))
+    if (allocated(me%succ_slot)) deallocate(me%succ_slot)
+    allocate(me%succ_slot(size(me%pred)))
     fill = me%succ_ptr(1:me%n)
     do i = 1, me%n
         do k = me%pred_ptr(i), me%pred_ptr(i+1) - 1_ip
             d = me%pred(k)
             me%succ(fill(d)) = i
+            me%succ_slot(fill(d)) = k
             fill(d) = fill(d) + 1_ip
         end do
     end do
@@ -565,6 +574,7 @@
     if (allocated(me%pred))      deallocate(me%pred)
     if (allocated(me%succ_ptr))  deallocate(me%succ_ptr)
     if (allocated(me%succ))      deallocate(me%succ)
+    if (allocated(me%succ_slot)) deallocate(me%succ_slot)
     if (allocated(me%remaining)) deallocate(me%remaining)
     if (allocated(me%stack))     deallocate(me%stack)
     me%n = 0_ip
@@ -643,6 +653,12 @@
 
     me%abort = 0
     me%seq = 0_ip
+    ! slots for the data sent between tasks: one output per task, and
+    ! one inbox slot per dependency edge (all empty)
+    allocate(me%store)
+    allocate(me%store%output(me%n), me%store%inbox(size(me%pred)))
+    me%store%pred = me%pred
+
     me%running = .true.
     call system_clock(me%clock_start, me%clock_rate)
 
@@ -651,6 +667,7 @@
     call system_clock(clock_end)
     me%wall_time = real(clock_end - me%clock_start, wp) / real(me%clock_rate, wp)
     me%running = .false.
+    deallocate(me%store)  ! normally empty by now: each task deallocates the data it holds
 
     if (any(me%records%status == FTASK_FAILED)) then
         istat = FTASK_ERR_TASK_FAILED
@@ -788,7 +805,7 @@
 
     type(task_context) :: ctx
     integer(ip) :: k, s, istat
-    integer :: abort
+    integer :: abort, thread
     logical :: skip
 
     skip = .false.
@@ -807,10 +824,12 @@
         end do
     end if
 
-    ctx%id = i
-    ctx%thread = 0
-    !$ ctx%thread = omp_get_thread_num()
-    ctx%num_threads = g%num_threads
+    thread = 0
+    !$ thread = omp_get_thread_num()
+    ctx = new_context(i, thread, g%num_threads, g%store, &
+                      first = g%pred_ptr(i), &
+                      n_in  = g%pred_ptr(i+1) - g%pred_ptr(i), &
+                      n_out = g%succ_ptr(i+1) - g%succ_ptr(i))
 
     g%records(i)%thread = ctx%thread
     g%records(i)%t_start = elapsed(g)
@@ -834,10 +853,60 @@
         end if
     end if
 
+    ! the data is sent before the successors' counters are decremented
+    ! (in run_chain), so a successor always sees it when it starts.
+    if (g%records(i)%status == FTASK_DONE) call send_output(g, i)
+    call discard_data(g, i)
+
     g%records(i)%t_end = elapsed(g)
     g%records(i)%seq_end = next_seq(g)
 
     end subroutine run_task
+!*******************************************************************************
+
+!*******************************************************************************
+!>
+!  Send the output of task `i` to the inbox of each task that depends on it:
+!  a copy to each, except the last one, which gets the original.
+
+    subroutine send_output(g, i)
+
+    type(task_graph),intent(inout) :: g
+    integer(ip),intent(in) :: i
+
+    integer(ip) :: k, last
+
+    if (.not. allocated(g%store%output(i)%d)) return
+    last = g%succ_ptr(i+1) - 1_ip
+    do k = g%succ_ptr(i), last
+        if (k < last) then
+            allocate(g%store%inbox(g%succ_slot(k))%d, source=g%store%output(i)%d)
+        else
+            call move_alloc(g%store%output(i)%d, g%store%inbox(g%succ_slot(k))%d)
+        end if
+    end do
+
+    end subroutine send_output
+!*******************************************************************************
+
+!*******************************************************************************
+!>
+!  Deallocate the data that task `i` still holds: an output that was not
+!  sent (the task failed or has no successors) and inputs it did not take.
+
+    subroutine discard_data(g, i)
+
+    type(task_graph),intent(inout) :: g
+    integer(ip),intent(in) :: i
+
+    integer(ip) :: k
+
+    if (allocated(g%store%output(i)%d)) deallocate(g%store%output(i)%d)
+    do k = g%pred_ptr(i), g%pred_ptr(i+1) - 1_ip
+        if (allocated(g%store%inbox(k)%d)) deallocate(g%store%inbox(k)%d)
+    end do
+
+    end subroutine discard_data
 !*******************************************************************************
 
 !*******************************************************************************

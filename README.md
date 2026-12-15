@@ -5,6 +5,7 @@ them form a directed acyclic graph (DAG). With OpenMP, a task starts as soon as 
 finished and a thread is free, so independent branches of the graph run in parallel.
 
 * Tasks are objects that extend `ftask_task`, or plain subroutines wrapped in a `procedure_task`.
+* A task can send data to the tasks that depend on it; each of them gets its own copy.
 * Before a run, the graph is checked for cycles and for dependencies on tasks that don't exist.
 * When a task fails, either everything downstream of it is skipped while the rest of the graph keeps
   running, or every task that hasn't started yet is skipped.
@@ -73,6 +74,7 @@ The [example](example) folder also has:
 * [pipeline.f90](example/pipeline.f90): a build pipeline written with a custom task type, in which one step
   fails and the steps that depend on it are skipped
 * [map_reduce.f90](example/map_reduce.f90): partial sums computed in parallel, then added together
+* [data_flow.f90](example/data_flow.f90): signals made, smoothed and summarized, passed from task to task
 
 ## Writing a task
 
@@ -99,6 +101,60 @@ The graph stores its own copy of each task. To read results back from a task obj
 **Thread safety.** Tasks with no dependency path between them can run at the same time. A task must not
 write data that another task could be reading or writing at the same time. A task can safely read anything
 its dependencies wrote: ftask makes all of a task's dependencies' writes visible to it before it starts.
+
+## Passing data between tasks
+
+A task can send data to the tasks that depend on it directly. This is for what those tasks need to run, not
+for the results of the run: after a run, the graph holds no data.
+
+Data is any type that extends `ftask_data`, which has nothing to implement:
+
+```fortran
+type, extends(ftask_data) :: signal
+    real(wp), allocatable :: x(:)
+end type
+```
+
+A task sends data through its context, and the tasks that depend on it read it as inputs, numbered in the
+order of their `depends_on` list:
+
+```fortran
+! sender
+call ctx%set_output(signal(x))           ! a copy of the data; ctx%move_output(d) avoids the copy
+
+! receiver
+class(ftask_data), allocatable :: d
+call ctx%get_input(1, d, istat)          ! input 1: from the first task in depends_on
+if (istat /= FTASK_OK) return            ! nothing was sent: this task fails
+select type (d)
+type is (signal)
+    ! d is this task's own copy: read it, change it, or send it on with ctx%move_output
+end select
+```
+
+What happens to the data:
+
+1. While a task runs, it can call `set_output` (or `move_output`). Calling it again replaces the data.
+2. If the task succeeds, each task that depends on it gets a copy, made with `allocate(..., source=...)`.
+   The last one gets the original, so a chain of tasks copies nothing. If the task fails, or no task depends
+   on it (`ctx%n_consumers()` is 0), the data is discarded.
+3. When a task finishes, whatever it didn't take with `get_input` is deallocated.
+
+Each copy has one owner and is deallocated once, with no reference counting. Sending data doesn't start a
+task early: a task still starts only when all of its dependencies have finished and a thread is free.
+
+**Large data sent to many tasks.** A copy exists from when the sender finishes until the receiver finishes,
+so a sender with many receivers creates all the copies at once. To share large data without copying it, put
+it behind a pointer in your type: copying a derived type copies only the address in a pointer component.
+You then manage the target yourself. Make sure it outlives every reader, that nobody changes it while others
+can read it, and don't give the type a final procedure that frees it, because every copy would run it.
+
+| Procedure (`ctx` is the task's `task_context`) | Purpose |
+|---|---|
+| `call ctx%set_output(d)` / `call ctx%move_output(d)` | Data for the tasks that depend on this one (copied / moved) |
+| `ctx%n_consumers()` | How many tasks will receive it |
+| `ctx%n_inputs()`, `ctx%input_id(k)`, `ctx%has_input(k)` | Number of inputs, the task input `k` comes from, whether it holds data |
+| `call ctx%get_input(k, d, istat)` | Take input `k`. `istat` is `FTASK_OK`, `FTASK_ERR_NO_INPUT` (nothing sent, or already taken) or `FTASK_ERR_INVALID_ARGUMENT` |
 
 ## API
 

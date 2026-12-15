@@ -145,16 +145,85 @@ threads doesn't interleave.
 
 Each node's status is one of `FTASK_PENDING`, `FTASK_RUNNING`, `FTASK_DONE`, `FTASK_FAILED` or `FTASK_SKIPPED`.
 
+### Passing data between tasks
+
+A task can send data to the tasks that depend on it directly. This data is only the information those tasks
+need to run; it is not the results of the run. Results stay in the user's own data structures or task
+objects, as before. Tasks that don't use data are unaffected, and their only cost is one empty slot per task
+and one per dependency.
+
+**Data type.** Data is any type that extends `ftask_data`, an abstract type with nothing to implement:
+
+```fortran
+type, abstract :: ftask_data
+end type
+
+type, extends(ftask_data) :: samples   ! user code
+    real(wp), allocatable :: x(:)
+end type
+```
+
+Extending a type works for arrays of any rank, several fields and nested types. A scalar `class(*)` can't
+hold an array, so it would need a separate getter for each type and rank.
+
+**Lifecycle.** Data has one owner at a time, and the owner deallocates it. Nothing is reference-counted.
+
+```
+task runs      → may call ctx%set_output(d) (a copy) or ctx%move_output(d) (no copy)
+task succeeds  → each successor's inbox gets a copy (allocate(..., source=...)),
+                 except the last one, which gets the original (move_alloc);
+                 a task with no successors has nowhere to send it, so it is discarded
+task fails     → its output is discarded
+task finishes  → whatever is left in its own inbox is deallocated (done, failed or skipped)
+```
+
+After a run, the graph holds no data.
+
+**Only direct dependencies send data**, because data is pushed only to direct successors. To get data from a
+more distant ancestor, add a direct dependency on it.
+
+**Thread safety.** Each inbox slot is written by exactly one producer: slot `k` of task `j` belongs to the
+`k`-th entry of `j`'s dependency list. The producer writes it before the `acq_rel` counter update that lets
+`j` start, so `j` sees it. Only task `i` writes its own output.
+
+**Pushing data does not start tasks.** A successor still starts only when its last dependency has finished
+and a thread is free. But a copy exists from when the producer finishes until the consumer finishes. A task
+that sends large data to many consumers creates all the copies at once. For that case, put a pointer in the
+data type: copying a derived type copies only the address in a pointer component, and the user manages the
+target's lifetime. Such a type must not have a final procedure that frees the target, because every copy
+would run it.
+
+**API** (methods of `task_context`):
+
+| Procedure | Behavior |
+|---|---|
+| `call ctx%set_output(d)` / `call ctx%move_output(d)` | Data for this task's successors (copied in / moved in); replaces earlier output |
+| `ctx%n_consumers()` | Number of tasks that will receive it (0: anything set is discarded) |
+| `ctx%n_inputs()`, `ctx%input_id(k)`, `ctx%has_input(k)` | Inputs are numbered by position in `depends_on`; `has_input` is false if that dependency sent nothing |
+| `call ctx%get_input(k, d, istat)` | Hands over this task's copy of input `k` (a move, so a second call finds nothing). `istat`: `FTASK_OK`, `FTASK_ERR_NO_INPUT` or `FTASK_ERR_INVALID_ARGUMENT` |
+
+**Implementation.**
+* The graph allocates its slots (one output per task, one inbox slot per edge) through a pointer for the
+  duration of a run, so that `ctx` can reach them. Users never see a pointer.
+* `task_context` gets private components: the pointer to the slots, and where the task's inputs start.
+* `task_context` and `ftask_data` live in a module of their own, `ftask_context_module`, because the graph
+  module and the task module both use them. The status and error constants move to `ftask_constants`, so
+  `ftask_context_module` can use them.
+* `prepare` also records, for each successor edge, the matching position in the successor's dependency list
+  (`succ_slot`), so a producer knows which inbox slot to fill.
+
 ## Source layout
 
 | File | Contents |
 |---|---|
 | `src/ftask_kinds.f90` | Integer and real kinds |
-| `src/ftask_task.f90` | `ftask_task`, `procedure_task`, `task_context`, status and policy constants |
+| `src/ftask_constants.f90` | Status, error-policy and error codes |
+| `src/ftask_context.f90` | `task_context` and its methods for passing data; `ftask_data` |
+| `src/ftask_task.f90` | `ftask_task`, `procedure_task`, `status_name`, `ftask_log` |
 | `src/ftask_graph.F90` | `task_graph`: adds tasks and dependencies, checks the graph, builds the plain arrays, runs the scheduler (with and without OpenMP), keeps run records |
 | `src/ftask_report.f90` | Text report, SVG and DOT drawings with status colors (fdot), Chrome trace JSON |
 | `src/ftask.f90` | Single module that re-exports the public API |
-| `example/` | A diamond graph, a build-pipeline-style graph, a parallel map-reduce |
+| `example/` | A diamond graph, a build-pipeline-style graph, a parallel map-reduce, data passed between tasks |
 | `test/` | test-drive suites |
 
 The scheduler lives in the same module as `task_graph` because it needs the graph's private arrays.
@@ -185,6 +254,16 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
     only one core, so this test is skipped when only one thread is available.
 - [x] **Phase 6: examples, docs and CI.** Examples, FORD documentation, README, and GitHub Actions on
   ubuntu, macOS and Windows running `pixi run test` and `pixi run test-serial`.
+- [x] **Phase 7: passing data between tasks.** `ftask_data`, the `task_context` methods, the push of outputs
+  in the scheduler, and an example. Tests:
+  - Data passes along a chain.
+  - With fan-out, each consumer gets its own copy.
+  - Inputs come in `depends_on` order.
+  - Missing inputs and bad input numbers return the right codes, and `get_input` twice finds nothing the
+    second time.
+  - Output of a task with no successors, or of a failed task, is discarded.
+  - On a random graph of 10,000 tasks, each task computes from its inputs, and every result matches a
+    sequential calculation, with and without OpenMP.
 
 ## Changes during implementation
 
@@ -213,12 +292,15 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
 
 ## Status
 
-Phases 0–6 are implemented. Verified locally on osx-arm64 only:
+Phases 0–7 are implemented. Verified locally on osx-arm64 only:
 
-* `pixi run test`: 26 tests pass. The suite was run 20 times with 1, 2, 3, 8 and 16 threads, with no
-  failures.
+* `pixi run test`: 35 tests pass (10 graph, 16 execution, 9 data). The suite was run 15 times with 1, 2, 4,
+  8 and 16 threads, with no failures.
+* With sending data disabled in the scheduler, 7 of the 9 data tests fail, so they detect it.
 * `pixi run test-debug`: passes, with no compiler warnings under `-Wall -Wextra`.
 * `pixi run test-serial`: passes. The parallelism test skips itself because there is no OpenMP.
+* macOS `leaks` on the test program finds no leaks from ftask. The only report is 128 bytes from the test
+  driver's main program, which is never freed.
 * `pixi run examples` and `pixi run -e docs docs` work.
 
 The other platforms will first be checked when CI runs on GitHub.
@@ -226,7 +308,6 @@ The other platforms will first be checked when CI runs on GitHub.
 ## Later (out of scope for v0.1)
 
 * Task priorities (the OpenMP `priority` clause; needs the `OMP_MAX_TASK_PRIORITY` environment variable)
-* Passing results from a task to the tasks that depend on it, through a typed result store
 * Adding tasks while the graph is running
 * Retrying failed tasks
 * Limiting how many tasks of a given kind run at once (resource limits)
