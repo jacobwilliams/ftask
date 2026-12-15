@@ -18,11 +18,13 @@
     integer(ip),dimension(:),allocatable,public :: finished    !! 1 once a task has finished
     integer(ip),dimension(:),allocatable,public :: run_count   !! times each task was executed
     integer(ip),public :: violations = 0  !! tasks that started before a dependency finished
+    integer(ip),public :: failures = 0    !! tasks with `fails` that have run
 
     type,extends(ftask_task),public :: check_task
         integer(ip),dimension(:),allocatable :: deps
         real(wp) :: seconds = 0.0_wp   !! how long to spin
         logical :: fails = .false.
+        logical :: wait_for_failure = .false.  !! spin until a task with `fails` has run
     contains
         procedure :: execute => check_task_execute
     end type check_task
@@ -38,6 +40,7 @@
         allocate(finished(n), source=0_ip)
         allocate(run_count(n), source=0_ip)
         violations = 0_ip
+        failures = 0_ip
         end subroutine reset_counters
 
         subroutine check_task_execute(me, ctx, istat)
@@ -57,8 +60,13 @@
         end if
         !$omp atomic update
         run_count(ctx%id) = run_count(ctx%id) + 1_ip
+        if (me%wait_for_failure) call wait_for_failure()
         if (me%seconds > 0.0_wp) call spin(me%seconds)
-        if (me%fails) istat = 42_ip
+        if (me%fails) then
+            istat = 42_ip
+            !$omp atomic update
+            failures = failures + 1_ip
+        end if
         !$omp atomic write
         finished(ctx%id) = 1_ip
         end subroutine check_task_execute
@@ -73,6 +81,22 @@
             if (real(c - c0, wp) / real(rate, wp) >= seconds) exit
         end do
         end subroutine spin
+
+        subroutine wait_for_failure()
+        !! busy-wait until a failing task has run (at most 10 seconds),
+        !! then a little longer, so the scheduler has recorded the failure.
+        integer(ip) :: v
+        integer(int64) :: c0, c, rate
+        call system_clock(c0, rate)
+        do
+            !$omp atomic read
+            v = failures
+            if (v > 0_ip) exit
+            call system_clock(c)
+            if (real(c - c0, wp) / real(rate, wp) >= 10.0_wp) exit
+        end do
+        call spin(0.05_wp)
+        end subroutine wait_for_failure
 
     end module test_tasks
 !*******************************************************************************

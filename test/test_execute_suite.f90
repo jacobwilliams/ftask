@@ -233,9 +233,10 @@
     type(error_type),allocatable,intent(out) :: error
     type(task_graph) :: g
     integer(ip),parameter :: n = 32
-    integer(ip) :: i, id, istat
+    integer(ip) :: i, j, id, istat
     logical,dimension(0:3) :: used
-    type(task_record) :: r
+    logical :: overlap
+    type(task_record) :: r, ri
     integer :: nprocs
     nprocs = 1
     !$ nprocs = omp_get_num_procs()
@@ -256,9 +257,17 @@
         used(r%thread) = .true.
     end do
     call check(error, count(used) > 1, 'tasks ran on only one thread'); if (allocated(error)) return
-    ! 32 tasks of 5 ms on 4 threads take about 40 ms; one thread would take 160 ms
-    call check(error, g%wall_time_of_last_run() < 0.75_wp * n * 0.005_wp, &
-               'tasks did not overlap in time')
+    ! some task started while another was running (a wall-time bound
+    ! would fail on a busy machine)
+    overlap = .false.
+    do i = 1, n
+        ri = g%record(i)
+        do j = 1, n
+            r = g%record(j)
+            if (r%seq_start > ri%seq_start .and. r%seq_start < ri%seq_end) overlap = .true.
+        end do
+    end do
+    call check(error, overlap, 'tasks did not overlap in time')
     end subroutine test_parallel
 
     subroutine test_skip_dependents(error)
@@ -300,14 +309,19 @@
     !! after the failure, no task starts; the ones already running finish
     type(error_type),allocatable,intent(out) :: error
     type(task_graph) :: g
-    integer(ip) :: i, id, bad, istat, n_skipped
+    integer(ip) :: i, id, bad, waiter, after, istat, n_skipped
     type(task_record) :: r, rb
+    ! `waiter` finishes only after `bad` has failed, so `after` must be
+    ! skipped however the tasks are scheduled. `bad` is the last root,
+    ! so the serial build (which runs the last ready task first) runs it first.
+    waiter = g%add_task(check_task(wait_for_failure=.true.))
+    after = g%add_task(check_task(), depends_on=[waiter])
     do i = 1, 200
         id = g%add_task(check_task(seconds=0.0002_wp))
     end do
     bad = g%add_task(check_task(fails=.true.))
     do i = 1, 200
-        id = g%add_task(check_task(seconds=0.0002_wp), depends_on=[i])
+        id = g%add_task(check_task(seconds=0.0002_wp), depends_on=[bad-i])
     end do
     call reset_counters(g%n_tasks())
     call g%execute(istat, num_threads=4, on_error=FTASK_STOP_ALL)
@@ -329,7 +343,9 @@
             call check(error, run_count(i), 0_ip); if (allocated(error)) return
         end if
     end do
-    call check(error, n_skipped > 0_ip, 'some task should have been skipped')
+    call check(error, n_skipped > 0_ip, 'some task should have been skipped'); if (allocated(error)) return
+    r = g%record(after)
+    call check(error, r%status, FTASK_SKIPPED, 'a task ready only after the failure must be skipped')
     end subroutine test_stop_all
 
     subroutine test_invalid_graph(error)

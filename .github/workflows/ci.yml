@@ -24,6 +24,8 @@ jobs:
           - { os: windows-latest }
     env:
       OMP_NUM_THREADS: 4
+      # unbuffered stdout, so that a crash does not hide the last lines of output
+      GFORTRAN_UNBUFFERED_PRECONNECTED: y
     steps:
       - uses: actions/checkout@v7
 
@@ -55,16 +57,21 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
+      # the remaining steps run even if an earlier one failed
       - name: Test (release, OpenMP)
+        if: ${{ !cancelled() }}
         run: pixi run test
 
       - name: Test (runtime checks)
+        if: ${{ !cancelled() }}
         run: pixi run test-debug
 
       - name: Test (without OpenMP)
+        if: ${{ !cancelled() }}
         run: pixi run test-serial
 
       - name: Examples
+        if: ${{ !cancelled() }}
         run: pixi run examples
 
   docs:
