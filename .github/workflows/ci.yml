@@ -46,7 +46,7 @@ jobs:
 
       # Debug build, instrumented; only src/ is reported.
       - name: Test (debug, coverage)
-        timeout-minutes: 10
+        timeout-minutes: 5
         if: matrix.coverage
         run: pixi run -e coverage coverage-test
 
@@ -65,17 +65,17 @@ jobs:
 
       # the remaining steps run even if an earlier one failed (including the OpenMP check)
       - name: Test (release, OpenMP)
-        timeout-minutes: 10
+        timeout-minutes: 5
         if: ${{ !cancelled() }}
         run: pixi run test
 
       - name: Test (runtime checks)
-        timeout-minutes: 10
+        timeout-minutes: 5
         if: ${{ !cancelled() }}
         run: pixi run test-debug
 
       - name: Test (without OpenMP)
-        timeout-minutes: 10
+        timeout-minutes: 5
         if: ${{ !cancelled() }}
         run: pixi run test-serial
 
@@ -83,8 +83,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: pixi run examples
 
-      # Windows only, after a failure: run the debug tests under gdb to get a
-      # backtrace of the crash (gdb from MSYS2; the DLLs still come from pixi).
+      # Windows only, after a failure: run the release tests (which crash every
+      # time, where the debug tests sometimes hang) under gdb, to get a backtrace
+      # of the crash (gdb from MSYS2; the DLLs still come from pixi).
       - name: Install gdb (Windows, after a failure)
         id: msys2
         if: ${{ failure() && runner.os == 'Windows' }}
@@ -96,11 +97,10 @@ jobs:
 
       - name: Backtrace (Windows, after a failure)
         if: ${{ failure() && runner.os == 'Windows' }}
-        timeout-minutes: 10
+        timeout-minutes: 5
         shell: pwsh
         run: >
-          pixi run fpm test
-          --flag '-g -O0 -fcheck=all,no-array-temps -fbacktrace'
+          pixi run fpm test --profile release --flag '-g'
           --runner '${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin\gdb.exe -batch -x ci/backtrace.gdb --args'
 
   docs:
