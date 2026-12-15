@@ -456,6 +456,8 @@
     call check(error, index(text, 'say &quot;hi&quot;') > 0, 'svg label escaping'); if (allocated(error)) return
     call check(error, index(text, '#c0392b') > 0, 'failed task colour'); if (allocated(error)) return
     call check(error, index(text, '#1d7a55') > 0, 'done task colour'); if (allocated(error)) return
+    call check(error, index(text, 'fill="white" stroke="none"') > 0, &
+               'labels must not inherit the stroke of edges (fixed in fdot 0.2.2)'); if (allocated(error)) return
 
     call g%save_dot(dot_file, istat=istat)
     call check(error, istat, FTASK_OK); if (allocated(error)) return

@@ -140,6 +140,7 @@
     call g%execute(istat)
     write(*,'(/,A,I0,/)') 'istat = ', istat
     call g%print_report()
+    call g%save_svg('data_flow.svg')
 
     end program data_flow
 !*******************************************************************************

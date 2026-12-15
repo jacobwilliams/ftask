@@ -76,6 +76,11 @@ The [example](example) folder also has:
 * [map_reduce.f90](example/map_reduce.f90): partial sums computed in parallel, then added together
 * [data_flow.f90](example/data_flow.f90): signals made, smoothed and summarized, passed from task to task
 
+This is the drawing the pipeline example writes with `save_svg`. Step `c.o` failed (red), so `app` and
+`package`, which depend on it, were skipped (grey). Every other step finished (green).
+
+![Task graph of the pipeline example, colored by status](media/pipeline.svg)
+
 ## Writing a task
 
 Extend `ftask_task` and implement `execute`:

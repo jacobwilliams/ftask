@@ -12,7 +12,7 @@ osx-arm64, win-64. conda-forge has gfortran 16.2.0 and fpm 0.14.0 for all five.
 | Topic | Decision |
 |---|---|
 | License | BSD-3 |
-| Graph drawing | [fdot](https://github.com/jacobwilliams/fdot) (fpm dependency, tag `0.2.1`): SVG and DOT output, no Graphviz needed. daglib was used at first and then removed |
+| Graph drawing | [fdot](https://github.com/jacobwilliams/fdot) (fpm dependency, tag `0.2.2`): SVG and DOT output, no Graphviz needed. daglib was used at first and then removed |
 | Task API | Both an abstract type (`ftask_task`) and a procedure-pointer wrapper (`procedure_task`) |
 | Scheduler | OpenMP tasks created as nodes become ready, with atomic dependency counters |
 | Build without OpenMP | Supported; nodes run one at a time in dependency order. Tested through a second manifest, `ci/serial/fpm.toml` |

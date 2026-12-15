@@ -26,7 +26,7 @@ source-dir = "../../test"
 main = "main.f90"
 
 [dependencies]
-fdot = { git = "https://github.com/jacobwilliams/fdot.git", tag = "0.2.1" }
+fdot = { git = "https://github.com/jacobwilliams/fdot.git", tag = "0.2.2" }
 
 [dev-dependencies]
 test-drive = { git = "https://github.com/fortran-lang/test-drive.git", tag = "v0.6.1" }
