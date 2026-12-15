@@ -1,5 +1,10 @@
 # ftask
 
+[![Language](https://img.shields.io/badge/-Fortran-734f96?logo=fortran&logoColor=white)](https://github.com/topics/fortran)
+[![Docs](https://img.shields.io/badge/docs-API%20reference-blue.svg)](https://jacobwilliams.github.io/ftask/)
+[![CI](https://github.com/jacobwilliams/ftask/actions/workflows/ci.yml/badge.svg)](https://github.com/jacobwilliams/ftask/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/jacobwilliams/ftask/branch/master/graph/badge.svg)](https://codecov.io/gh/jacobwilliams/ftask)
+
 **ftask** is a Modern Fortran library for running tasks asynchronously. Tasks and the dependencies between
 them form a directed acyclic graph (DAG). With OpenMP, a task starts as soon as all of its dependencies have
 finished and a thread is free, so independent branches of the graph run in parallel.
@@ -237,3 +242,8 @@ pixi run -e docs docs   # build the API documentation with FORD into doc/
 
 ftask is BSD-3-Clause; see [LICENSE](LICENSE). It depends on [fdot](https://github.com/jacobwilliams/fdot),
 which is under the Eclipse Public License 2.0 because it is derived from Graphviz.
+
+## See also
+
+* [daglib](https://github.com/jacobwilliams/daglib) -- Directed Acyclic Graphs With Modern Fortran
+* [FEATS](https://github.com/sourceryinstitute/FEATS) -- Framework for Extensible Asynchronous Task Scheduling
