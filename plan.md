@@ -279,8 +279,16 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
   would run one at a time without warning. So `openmp = "*"` stays in the main `[dependencies]`, and
   `ci/serial/fpm.toml` builds the same `src/` and `test/` folders without it (`pixi run test-serial`).
 * **test-drive** runs the tests of a suite in parallel with OpenMP by default. The tests share counters,
-  and each run of a graph needs its own non-nested parallel region, so `test/main.f90` passes
-  `parallel=.false.`.
+  so they must run one at a time. `parallel=.false.` is not enough: `run_testsuite` still runs the tests
+  inside a parallel region (of one thread), so every run of a graph is a nested parallel region. On
+  Windows (gfortran 16.2, libgomp on winpthreads), ending a nested team can free the team's barrier while
+  a worker thread is still unlocking its mutex: heap corruption, seen as crashes (access violation) and
+  hangs, only on Windows and only in the tests (found with a gdb backtrace in CI). `test/main.f90` now runs
+  each test with `run_selected`, which uses no parallel region. The same problem would hit a program that
+  calls `execute` inside a parallel region of its own on Windows; on Linux and macOS it does not occur.
+* **Windows CI diagnostics:** `pixi run omp-check` (`ci/omp_check/omp_check.f90`) runs the scheduler's
+  OpenMP pattern without ftask. After a failed step on Windows, CI installs gdb (MSYS2) and runs the
+  release tests under it (`ci/backtrace.gdb`) to print a backtrace of every thread.
 * **Chrome trace numbers:** gfortran writes 0.5 with `F0.3` as `.500`, which is not valid JSON, so the trace
   writer adds the leading zero.
 * **Graphviz in the docs environment:** pixi does not run conda post-link scripts, so the `docs` task runs
