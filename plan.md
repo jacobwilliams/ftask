@@ -305,9 +305,45 @@ Phases 0–7 are implemented. Verified locally on osx-arm64 only:
 
 The other platforms will first be checked when CI runs on GitHub.
 
-## Later (out of scope for v0.1)
+## Future upgrades
 
-* Task priorities (the OpenMP `priority` clause; needs the `OMP_MAX_TASK_PRIORITY` environment variable)
-* Adding tasks while the graph is running
-* Retrying failed tasks
-* Limiting how many tasks of a given kind run at once (resource limits)
+Possible additions to the OpenMP version, none scheduled yet. Effort: S is a few hours, M a day or two, L
+more.
+
+### Small
+
+| Upgrade | Description | Effort |
+|---|---|---|
+| Failure messages | `ctx%set_message('file not found: x.dat')`. The message appears in the report, the trace and the SVG tooltip; today a failure is only a number. | S |
+| Cooperative stop | `ctx%stop_requested()` lets long tasks notice that the run is stopping (after a failure under `FTASK_STOP_ALL`) and return early. `ctx%request_stop()` ends the run cleanly without counting as a failure. OpenMP can't kill a running task, so stopping has to be cooperative. | S |
+| Retries | `add_task(..., retries=3)` reruns a failed task, with `ctx%attempt()` available to it. For flaky I/O or network steps. | S |
+| Queue time and utilization | Record when each task became ready as well as when it started. The report then shows how long tasks waited for a thread and how busy each thread was, which tells whether more threads would help. | S |
+| Critical path | From the last run's durations, find the longest chain of dependent tasks. Report it and the best possible speedup (total task time / critical path), and highlight it in the SVG. | S–M |
+
+### Medium
+
+| Upgrade | Description | Effort |
+|---|---|---|
+| Nested graphs use the whole thread team | A graph run inside a task gets one thread today, because OpenMP nesting is off by default. If `execute` detects that it is already in a parallel region, it could add its tasks to the current team and wait for them. A coarse task could then fan out fine-grained work across all threads. This is also the two-level structure a cluster version would need. | M |
+| Resource limits | Tag tasks with resources, e.g. `add_task(..., resource='disk')` with `g%set_limit('disk', 2)`: at most two "disk" tasks run at once. A limit of 1 means one at a time, for libraries that aren't thread-safe. A ready task whose resource is fully in use waits in a queue and starts when one frees up. | M |
+| Run a subset | `execute(..., targets=[id])` runs only a task and its ancestors; another option reruns only the failed and skipped tasks after the problem is fixed. Caveat: tasks that sent data in the earlier run can't send it again without rerunning, because the graph keeps no data after a run. | M |
+| Conditional branches | `ctx%skip_successors()`: for example, a check finds the output is up to date, so the rebuild below it is skipped. Needs a new status, such as "not needed", distinct from skipping after a failure. | M |
+| Progress callback | A user procedure called when each task starts and finishes, for progress bars or live logging. It runs on worker threads, so it must be thread-safe. | S–M |
+| Benchmarks | The cost per task (for example a million empty tasks) and how speedup grows with the number of threads, for the README and to catch performance regressions. | S–M |
+
+### Large
+
+| Upgrade | Description | Effort |
+|---|---|---|
+| Priorities | OpenMP's `priority` clause is only a hint, and libgomp ignores it unless `OMP_MAX_TASK_PRIORITY` is set before the program starts. Real control over the order (critical path first, user priorities, resource-aware choices) would mean replacing OpenMP's task queue with ftask's own worker threads and a priority queue. | L |
+| Adding tasks during a run | A task creates new tasks, as in recursive divide-and-conquer or work discovered on the fly. Needs the graph's arrays to grow safely while other threads read them. | L |
+
+Suggested order if these are taken up: failure messages and cooperative stop; queue time, utilization and
+critical path; nested graphs using the whole team; resource limits.
+
+### Beyond one machine
+
+Running a graph across the nodes of a Slurm cluster was discussed and deferred. The two candidate approaches:
+* An MPI runtime inside one job, with a central scheduler as in Dask, one MPI rank per node running OpenMP
+  threads, and data serialized between ranks.
+* ftask launching each task as its own Slurm job step, with data passed through files.
