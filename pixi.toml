@@ -24,5 +24,16 @@ docs = "dot -c && ford ford.md"
 ford = "*"
 graphviz = "*"
 
+[feature.coverage.dependencies]
+gcovr = "*"
+
+[feature.coverage.tasks]
+# Line coverage of the library (src/ only, not tests or examples) as Cobertura XML for Codecov.
+# Atomic counter updates, because the tests run tasks on several OpenMP threads.
+coverage-test = { cmd = "fpm test --profile debug --flag '--coverage -fprofile-update=atomic -fcheck=no-array-temps'", description = "Run the tests (debug) with gcov instrumentation" }
+coverage-report = { cmd = "gcovr --root . --filter src/ --gcov-executable gcov --xml build/coverage.xml --print-summary", description = "Line coverage of src/ into build/coverage.xml" }
+coverage = { depends-on = ["coverage-test", "coverage-report"], description = "Instrumented tests, then build/coverage.xml" }
+
 [environments]
 docs = ["docs"]
+coverage = ["coverage"]

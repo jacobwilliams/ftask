@@ -6,7 +6,7 @@ github: https://github.com/jacobwilliams
 project_github: https://github.com/jacobwilliams/ftask
 license: bsd
 src_dir: ./src
-output_dir: ./doc
+output_dir: ./build/doc
 preprocess: true
 fpp_extensions: F90
 display: public

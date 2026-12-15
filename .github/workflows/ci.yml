@@ -2,57 +2,90 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    name: test (${{ matrix.os }})
+    name: test / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - { os: ubuntu-latest, coverage: true }
+          - { os: macos-latest }
+          - { os: windows-latest }
     env:
       OMP_NUM_THREADS: 4
     steps:
       - uses: actions/checkout@v7
+
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
-          cache: ${{ github.event_name == 'push' }}
-      - name: Test (OpenMP)
+          pixi-version: v0.80.0
+          environments: default${{ matrix.coverage && ' coverage' || '' }}
+          locked: true
+          cache: true
+
+      - name: Compiler version
+        run: pixi run gfortran --version
+
+      # Debug build, instrumented; only src/ is reported.
+      - name: Test (debug, coverage)
+        if: matrix.coverage
+        run: pixi run -e coverage coverage-test
+
+      - name: Coverage report
+        if: matrix.coverage
+        run: pixi run -e coverage coverage-report
+
+      - name: Upload coverage to Codecov
+        if: matrix.coverage
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          files: build/coverage.xml
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+      - name: Test (release, OpenMP)
         run: pixi run test
+
       - name: Test (runtime checks)
         run: pixi run test-debug
+
       - name: Test (without OpenMP)
         run: pixi run test-serial
+
       - name: Examples
         run: pixi run examples
 
   docs:
+    name: API reference (FORD)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push to gh-pages
     steps:
       - uses: actions/checkout@v7
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
+          pixi-version: v0.80.0
           environments: docs
-      - name: Build documentation
+          locked: true
+          cache: true
+      - name: Build
         run: pixi run -e docs docs
-      - uses: actions/upload-pages-artifact@v5
+      - name: Deploy to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: JamesIves/github-pages-deploy-action@v4.7.3
         with:
-          path: doc
-
-  deploy-docs:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, docs]
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+          branch: gh-pages
+          folder: build/doc
+          single-commit: true

@@ -286,8 +286,14 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
 * **Graphviz in the docs environment:** pixi does not run conda post-link scripts, so the `docs` task runs
   `dot -c` to register the Graphviz plugins before running FORD.
 * **CI** runs on ubuntu-latest, macos-latest (Apple Silicon) and windows-latest. linux-aarch64 and osx-64
-  stay in `pixi.toml` but are not tested in CI. It runs the tests with OpenMP, with runtime checks (`-fcheck=all`), and without OpenMP, then runs the examples and builds the
-  docs (deploying them to GitHub Pages from `main`).
+  stay in `pixi.toml` but are not tested in CI. It runs the tests with OpenMP, with runtime checks and without
+  OpenMP, then the examples. Set up like zarr-fortran's CI:
+  * On ubuntu, the tests also run instrumented (`pixi run -e coverage coverage-test`). gcovr reports line
+    coverage of `src/` to `build/coverage.xml`, which is uploaded to Codecov. `codecov.yml` counts lines that
+    gfortran marks as partly covered as covered, because gfortran adds branches that can never be taken.
+  * The FORD docs are built into `build/doc` on every run. Pushes to `master` deploy them to the `gh-pages`
+    branch.
+  * pixi is pinned (v0.80.0) and installs from the lock file (`locked: true`).
 * The `app/` hello-world program from `fpm new` was removed. The examples in `example/` replace it.
 
 ## Status

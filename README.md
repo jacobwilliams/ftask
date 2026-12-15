@@ -234,12 +234,13 @@ The toolchain (gfortran and fpm, from conda-forge) is managed with [pixi](https:
 Linux (x86-64, ARM64), macOS (Intel, Apple Silicon) and Windows (x86-64).
 
 ```sh
-pixi run build          # build the library (release)
-pixi run test           # run the tests with OpenMP
-pixi run test-debug     # run the tests with runtime checks and warnings turned on
-pixi run test-serial    # run the tests without OpenMP (see ci/serial/fpm.toml)
-pixi run examples       # run the examples
-pixi run -e docs docs   # build the API documentation with FORD into doc/
+pixi run build                  # build the library (release)
+pixi run test                   # run the tests with OpenMP
+pixi run test-debug             # run the tests with runtime checks and warnings turned on
+pixi run test-serial            # run the tests without OpenMP (see ci/serial/fpm.toml)
+pixi run examples               # run the examples
+pixi run -e docs docs           # build the API documentation with FORD into build/doc/
+pixi run -e coverage coverage   # line coverage of src/ into build/coverage.xml
 ```
 
 ## License
