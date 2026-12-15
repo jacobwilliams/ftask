@@ -83,6 +83,26 @@ jobs:
         if: ${{ !cancelled() }}
         run: pixi run examples
 
+      # Windows only, after a failure: run the debug tests under gdb to get a
+      # backtrace of the crash (gdb from MSYS2; the DLLs still come from pixi).
+      - name: Install gdb (Windows, after a failure)
+        id: msys2
+        if: ${{ failure() && runner.os == 'Windows' }}
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gdb
+          path-type: inherit
+
+      - name: Backtrace (Windows, after a failure)
+        if: ${{ failure() && runner.os == 'Windows' }}
+        timeout-minutes: 10
+        shell: pwsh
+        run: >
+          pixi run fpm test
+          --flag '-g -O0 -fcheck=all,no-array-temps -fbacktrace'
+          --runner '${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin\gdb.exe -batch -x ci/backtrace.gdb --args'
+
   docs:
     name: API reference (FORD)
     runs-on: ubuntu-latest
