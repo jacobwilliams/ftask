@@ -1,0 +1,190 @@
+# ftask implementation plan
+
+ftask is a modern Fortran library for running tasks asynchronously. Tasks and their dependencies form a
+directed acyclic graph (DAG). The graph is traversed in parallel with OpenMP: a node starts as soon as all
+of its dependencies have finished and a worker thread is free.
+
+Toolchain: gfortran + fpm, managed with pixi. Supported platforms: linux-64, linux-aarch64, osx-64,
+osx-arm64, win-64. conda-forge has gfortran 16.2.0 and fpm 0.14.0 for all five.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| License | BSD-3 (same as daglib) |
+| daglib | Used as an fpm dependency, pinned to tag `1.2.2` |
+| Task API | Both an abstract type (`ftask_task`) and a procedure-pointer wrapper (`procedure_task`) |
+| Scheduler | OpenMP tasks created as nodes become ready, with atomic dependency counters |
+| Build without OpenMP | Supported; nodes run one at a time in dependency order |
+| Tests | test-drive (dev dependency) |
+| Docs | FORD |
+| CI | GitHub Actions with `setup-pixi` on ubuntu, macOS and Windows |
+
+## Design
+
+### What daglib is used for
+
+daglib (`dag_module`) stores the graph, sorts it in dependency order (reporting cycles with `istat = -1`), and
+writes Graphviz output. In daglib, an edge means "depends on": `set_edges(i, [deps])` reads as
+"i depends on deps".
+
+Things daglib lacks or gets wrong, and how ftask handles them:
+
+* It has no index of the nodes that depend on a given node: `get_dependencies` scans the whole graph on every
+  call. ftask builds its own successor lists once, before a run.
+* `toposort` leaves `istat` unset when the graph is empty. ftask checks for an empty graph before calling it.
+* daglib is not thread-safe, so it is never called while tasks are running.
+
+### Scheduler
+
+Before a run, ftask copies what it needs out of daglib into plain arrays:
+
+* `succ_ptr(n+1)` and `succ(:)`: the successors of each node (compressed sparse row layout)
+* `pred_ptr(n+1)` and `pred(:)`: the predecessors of each node
+* `remaining(n)`: the number of unfinished dependencies of each node
+
+The run works like this:
+
+```
+!$omp parallel num_threads(nt)
+!$omp single
+   do i = 1, n
+      if (remaining(i) == 0) spawn(i)
+   end do
+!$omp end single          ! implicit barrier: waits for every task, including tasks created by tasks
+!$omp end parallel
+
+spawn(i):  !$omp task  -> run_chain(i)
+
+run_chain(i):
+   do
+      run_node(i)                     ! execute the node, or mark it skipped
+      next = 0
+      for each successor j of i:
+         atomic capture (acq_rel): remaining(j) -= 1 ; r = remaining(j)
+         if (r == 0):
+            if (next /= 0) spawn(next)
+            next = j
+      if (next == 0) exit
+      i = next                         ! continue on this thread instead of creating a task
+   end do
+```
+
+* **Why tasks are created as nodes become ready instead of using `depend` clauses:** a node can have any
+  number of dependencies. `depend` clauses would need OpenMP 5.0 iterators for that, and gfortran's
+  support for them is weaker. This approach needs only OpenMP 3.0 tasks.
+* **Continuing on the same thread** keeps the stack shallow on long chains, even when libgomp runs a new task
+  immediately instead of queuing it. It also means fewer tasks are created.
+* **Memory ordering:** the counter update uses `acq_rel`, so a successor always sees the final status of
+  each of its predecessors.
+* **Data sharing:** every task construct uses `default(none)` and lists each variable explicitly. A task
+  created inside a subroutine copies by-reference dummy arguments by default. Without explicit `shared`,
+  that would copy the whole graph into every task.
+* **Without OpenMP:** all OpenMP code sits behind `!$` sentinels. Without OpenMP, `spawn` pushes the node
+  onto a ready stack, and a loop pops and runs nodes one at a time using the same counter logic.
+
+### Error handling
+
+* Before running, the graph is checked for missing dependency ids and for cycles. Either one returns an error
+  and no task runs.
+* When a task returns `istat /= 0`, its status becomes `failed`.
+* `FTASK_SKIP_DEPENDENTS` (the default): every node downstream of a failed node is marked `skipped`. Its
+  `execute` is not called, but its successors are still released, so the skip spreads down the graph.
+  Branches that don't depend on the failed node keep running.
+* `FTASK_STOP_ALL`: a shared flag is set, and every node that has not started yet is marked `skipped`.
+* `!$omp cancel` is not used: it only works if the user sets the `OMP_CANCELLATION` environment variable.
+
+### Public API
+
+```fortran
+use ftask
+type(task_graph) :: g
+integer(ip) :: a, b, c, d, istat
+
+a = g%add_task(load_task('input.dat'))
+b = g%add_task(proc_task(), depends_on=[a])
+c = g%add_task(proc_task(), depends_on=[a])
+d = g%add_task(reduce_task(), depends_on=[b, c])
+call g%add_dependency(d, a)                   ! d also depends on a (duplicates are ignored)
+
+call g%execute(istat, num_threads=4, on_error=FTASK_SKIP_DEPENDENTS)
+call g%print_report()                          ! per task: status, thread, start/end, duration
+call g%save_graphviz('run.dot')                ! nodes colored by final status
+call g%save_trace('run.json')                  ! Chrome trace format (chrome://tracing, Perfetto)
+call g%reset()                                 ! allows running the graph again
+```
+
+Tasks:
+
+```fortran
+type, abstract :: ftask_task
+contains
+   procedure(execute_iface), deferred :: execute
+end type
+
+abstract interface
+   subroutine execute_iface(me, ctx, istat)
+      class(ftask_task), intent(inout) :: me
+      type(task_context), intent(in)   :: ctx    ! task id, thread id, number of threads
+      integer(ip), intent(out)         :: istat  ! 0 means success
+   end subroutine
+end interface
+```
+
+`procedure_task` wraps a procedure pointer, `subroutine f(ctx, data, istat)`, together with optional
+`class(*)` user data.
+
+The user's `execute` must be thread-safe with respect to other tasks that can run at the same time. ftask
+provides `ftask_log(msg)`, which writes from inside an OpenMP critical section so output from different
+threads doesn't interleave.
+
+Each node's status is one of `FTASK_PENDING`, `FTASK_RUNNING`, `FTASK_DONE`, `FTASK_FAILED` or `FTASK_SKIPPED`.
+
+## Source layout
+
+| File | Contents |
+|---|---|
+| `src/ftask_kinds.f90` | Integer and real kinds; `ip` reuses `daglib_ip` |
+| `src/ftask_task.f90` | `ftask_task`, `procedure_task`, `task_context`, status and policy constants |
+| `src/ftask_graph.F90` | `task_graph`: adds tasks and dependencies, checks the graph, builds the plain arrays, runs the scheduler (with and without OpenMP), keeps run records |
+| `src/ftask_report.f90` | Text report, Graphviz output with status colors, Chrome trace JSON, `ftask_log` |
+| `src/ftask.f90` | Single module that re-exports the public API |
+| `example/` | A diamond graph, a build-pipeline-style graph, a parallel map-reduce |
+| `test/` | test-drive suites |
+
+The scheduler lives in the same module as `task_graph` because it needs the graph's private arrays.
+
+## Phases
+
+- [ ] **Phase 0: toolchain and project setup.** Add the `openmp` dependency to `fpm.toml`, pin daglib,
+  set the license to BSD-3, turn off implicit typing, add all five platforms and the pixi tasks (`build`,
+  `test`, `test-serial`, `examples`, `docs`), and add a `LICENSE` file.
+- [ ] **Phase 1: graph and task types.** Kinds, task types, `task_graph`, checks for missing dependencies and
+  cycles, building the successor and predecessor arrays.
+- [ ] **Phase 2: scheduler without OpenMP.** The ready-stack loop, statuses, error policies and timing. This
+  is the reference the parallel version must match.
+- [ ] **Phase 3: OpenMP scheduler.** Tasks created as nodes become ready, continuing on the same thread,
+  `acq_rel` counters, the `FTASK_STOP_ALL` flag, a `num_threads` argument, and the thread id of each node.
+- [ ] **Phase 4: reporting.** Text report, Graphviz output (node colors set through daglib's per-node
+  styling), Chrome trace JSON, `ftask_log`.
+- [ ] **Phase 5: tests.**
+  - Every node starts only after all its dependencies finish, checked with a global atomic sequence counter
+    on random graphs of 10,000 nodes.
+  - Edge cases: an empty graph, a single node, disconnected nodes, a 100,000-node chain (stack depth).
+  - A cycle or a missing dependency id returns an error, and no node runs.
+  - With `FTASK_SKIP_DEPENDENTS`, a failed node skips exactly the nodes downstream of it, and independent
+    branches still finish. `FTASK_STOP_ALL` is tested too.
+  - A run with 1 thread gives the same results as a build without OpenMP. `reset()` followed by a second run
+    works.
+  - On a wide graph whose tasks spin for a short time, more than one thread id shows up. CI runners may have
+    only one core, so this test is skipped when only one thread is available.
+- [ ] **Phase 6: examples, docs and CI.** Examples, FORD documentation, README, and GitHub Actions on
+  ubuntu, macOS and Windows running `pixi run test` and `pixi run test-serial`.
+
+## Later (out of scope for v0.1)
+
+* Task priorities (the OpenMP `priority` clause; needs the `OMP_MAX_TASK_PRIORITY` environment variable)
+* Passing results from a task to the tasks that depend on it, through a typed result store
+* Adding tasks while the graph is running
+* Retrying failed tasks
+* Limiting how many tasks of a given kind run at once (resource limits)
