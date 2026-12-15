@@ -1,0 +1,32 @@
+# Builds and tests ftask WITHOUT OpenMP, using the sources of the main package.
+# fpm cannot leave out a dependency of the main manifest, so this second
+# manifest is the same package minus the `openmp` dependency.
+# Run from the repository root with: pixi run test-serial
+
+name = "ftask_serial"
+version = "0.1.0"
+license = "BSD-3"
+
+[build]
+auto-executables = false
+auto-examples = false
+auto-tests = false
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+source-form = "free"
+
+[library]
+source-dir = "../../src"
+
+[[test]]
+name = "ftask-test-serial"
+source-dir = "../../test"
+main = "main.f90"
+
+[dependencies]
+daglib = { git = "https://github.com/jacobwilliams/daglib.git", tag = "1.2.2" }
+
+[dev-dependencies]
+test-drive = { git = "https://github.com/fortran-lang/test-drive.git", tag = "v0.6.1" }

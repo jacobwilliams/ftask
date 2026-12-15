@@ -1,9 +1,33 @@
 name = "ftask"
 version = "0.1.0"
-license = "license"
+license = "BSD-3"
 author = "Jacob Williams"
 maintainer = "jacobwilliams@users.noreply.github.com"
-copyright = "Copyright 2026, Jacob Williams"
+copyright = "Copyright (c) 2026, Jacob Williams"
+description = "Asynchronous task execution on a directed acyclic graph, in parallel with OpenMP"
+homepage = "https://github.com/jacobwilliams/ftask"
+keywords = ["task", "DAG", "OpenMP", "parallel", "scheduler"]
+
+[build]
+auto-executables = true
+auto-examples = true
+auto-tests = true
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+source-form = "free"
+
+[library]
+source-dir = "src"
+
+[install]
+library = true
 
 [dependencies]
-daglib = { git = "https://github.com/jacobwilliams/daglib.git" }
+openmp = "*"
+daglib = { git = "https://github.com/jacobwilliams/daglib.git", tag = "1.2.2" }
+
+[dev-dependencies]
+test-drive = { git = "https://github.com/fortran-lang/test-drive.git", tag = "v0.6.1" }
+

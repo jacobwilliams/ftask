@@ -5,3 +5,11 @@
 .DS_Store
 
 build/
+# fpm build directories
+/build/
+/ci/serial/build/
+
+# outputs of the examples
+/*.dot
+/*.json
+/doc/

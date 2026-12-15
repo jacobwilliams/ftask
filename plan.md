@@ -12,10 +12,10 @@ osx-arm64, win-64. conda-forge has gfortran 16.2.0 and fpm 0.14.0 for all five.
 | Topic | Decision |
 |---|---|
 | License | BSD-3 (same as daglib) |
-| daglib | Used as an fpm dependency, pinned to tag `1.2.2` |
+| daglib | Used as an fpm dependency, pinned to tag `1.2.2`; used for Graphviz output |
 | Task API | Both an abstract type (`ftask_task`) and a procedure-pointer wrapper (`procedure_task`) |
 | Scheduler | OpenMP tasks created as nodes become ready, with atomic dependency counters |
-| Build without OpenMP | Supported; nodes run one at a time in dependency order |
+| Build without OpenMP | Supported; nodes run one at a time in dependency order. Tested through a second manifest, `ci/serial/fpm.toml` |
 | Tests | test-drive (dev dependency) |
 | Docs | FORD |
 | CI | GitHub Actions with `setup-pixi` on ubuntu, macOS and Windows |
@@ -24,15 +24,18 @@ osx-arm64, win-64. conda-forge has gfortran 16.2.0 and fpm 0.14.0 for all five.
 
 ### What daglib is used for
 
-daglib (`dag_module`) stores the graph, sorts it in dependency order (reporting cycles with `istat = -1`), and
-writes Graphviz output. In daglib, an edge means "depends on": `set_edges(i, [deps])` reads as
+daglib (`dag_module`) can store a graph, sort it in dependency order (reporting cycles with `istat = -1`),
+and write Graphviz output. ftask uses it only for the Graphviz output (see "Changes during implementation"). In daglib, an edge means "depends on": `set_edges(i, [deps])` reads as
 "i depends on deps".
 
 Things daglib lacks or gets wrong, and how ftask handles them:
 
 * It has no index of the nodes that depend on a given node: `get_dependencies` scans the whole graph on every
   call. ftask builds its own successor lists once, before a run.
-* `toposort` leaves `istat` unset when the graph is empty. ftask checks for an empty graph before calling it.
+* `toposort` leaves `istat` unset when the graph is empty.
+* `toposort` is a recursive depth-first search, so its recursion depth equals the length of the longest
+  chain. On Windows, where a thread's stack is 1 MB by default, a long chain can overflow the stack. ftask
+  sorts and checks for cycles itself, with Kahn's algorithm, which does not recurse.
 * daglib is not thread-safe, so it is never called while tasks are running.
 
 ### Scheduler
@@ -156,18 +159,18 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
 
 ## Phases
 
-- [ ] **Phase 0: toolchain and project setup.** Add the `openmp` dependency to `fpm.toml`, pin daglib,
+- [x] **Phase 0: toolchain and project setup.** Add the `openmp` dependency to `fpm.toml`, pin daglib,
   set the license to BSD-3, turn off implicit typing, add all five platforms and the pixi tasks (`build`,
   `test`, `test-serial`, `examples`, `docs`), and add a `LICENSE` file.
-- [ ] **Phase 1: graph and task types.** Kinds, task types, `task_graph`, checks for missing dependencies and
+- [x] **Phase 1: graph and task types.** Kinds, task types, `task_graph`, checks for missing dependencies and
   cycles, building the successor and predecessor arrays.
-- [ ] **Phase 2: scheduler without OpenMP.** The ready-stack loop, statuses, error policies and timing. This
+- [x] **Phase 2: scheduler without OpenMP.** The ready-stack loop, statuses, error policies and timing. This
   is the reference the parallel version must match.
-- [ ] **Phase 3: OpenMP scheduler.** Tasks created as nodes become ready, continuing on the same thread,
+- [x] **Phase 3: OpenMP scheduler.** Tasks created as nodes become ready, continuing on the same thread,
   `acq_rel` counters, the `FTASK_STOP_ALL` flag, a `num_threads` argument, and the thread id of each node.
-- [ ] **Phase 4: reporting.** Text report, Graphviz output (node colors set through daglib's per-node
+- [x] **Phase 4: reporting.** Text report, Graphviz output (node colors set through daglib's per-node
   styling), Chrome trace JSON, `ftask_log`.
-- [ ] **Phase 5: tests.**
+- [x] **Phase 5: tests.**
   - Every node starts only after all its dependencies finish, checked with a global atomic sequence counter
     on random graphs of 10,000 nodes.
   - Edge cases: an empty graph, a single node, disconnected nodes, a 100,000-node chain (stack depth).
@@ -178,8 +181,41 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
     works.
   - On a wide graph whose tasks spin for a short time, more than one thread id shows up. CI runners may have
     only one core, so this test is skipped when only one thread is available.
-- [ ] **Phase 6: examples, docs and CI.** Examples, FORD documentation, README, and GitHub Actions on
+- [x] **Phase 6: examples, docs and CI.** Examples, FORD documentation, README, and GitHub Actions on
   ubuntu, macOS and Windows running `pixi run test` and `pixi run test-serial`.
+
+## Changes during implementation
+
+* **Cycle check:** done in ftask with Kahn's algorithm (`task_graph%toposort`), not with daglib's recursive
+  `toposort`. See "What daglib is used for".
+* **Build without OpenMP:** fpm features and profiles were tried first: an `openmp` feature turned on by a
+  `default` profile. But a project that depends on ftask does not get the features of ftask's `default`
+  profile, even if its dependency entry lists `features = ["openmp"]` (tested with fpm 0.14.0). Its tasks
+  would run one at a time without warning. So `openmp = "*"` stays in the main `[dependencies]`, and
+  `ci/serial/fpm.toml` builds the same `src/` and `test/` folders without it (`pixi run test-serial`).
+* **test-drive** runs the tests of a suite in parallel with OpenMP by default. The tests share counters,
+  and each run of a graph needs its own non-nested parallel region, so `test/main.f90` passes
+  `parallel=.false.`.
+* **Chrome trace numbers:** gfortran writes 0.5 with `F0.3` as `.500`, which is not valid JSON, so the trace
+  writer adds the leading zero.
+* **Graphviz in the docs environment:** pixi does not run conda post-link scripts, so the `docs` task runs
+  `dot -c` to register the Graphviz plugins before running FORD.
+* **CI** runs on ubuntu-latest, macos-latest (Apple Silicon) and windows-latest. linux-aarch64 and osx-64
+  stay in `pixi.toml` but are not tested in CI. It runs the tests with OpenMP, with runtime checks (`-fcheck=all`), and without OpenMP, then runs the examples and builds the
+  docs (deploying them to GitHub Pages from `main`).
+* The `app/` hello-world program from `fpm new` was removed. The examples in `example/` replace it.
+
+## Status
+
+Phases 0–6 are implemented. Verified locally on osx-arm64 only:
+
+* `pixi run test`: 26 tests pass. The suite was run 20 times with 1, 2, 3, 8 and 16 threads, with no
+  failures.
+* `pixi run test-debug`: passes, with no compiler warnings under `-Wall -Wextra`.
+* `pixi run test-serial`: passes. The parallelism test skips itself because there is no OpenMP.
+* `pixi run examples` and `pixi run -e docs docs` work.
+
+The other platforms will first be checked when CI runs on GitHub.
 
 ## Later (out of scope for v0.1)
 
