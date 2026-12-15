@@ -69,9 +69,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: pixi run test
 
+      # TODO: turned off on Windows for now: hangs there (see the OpenMP crash)
       - name: Test (runtime checks)
         timeout-minutes: 5
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os != 'Windows' }}
         run: pixi run test-debug
 
       - name: Test (without OpenMP)
