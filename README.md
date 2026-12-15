@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="media/ftask-logo.svg" alt="ftask logo" width="400">
+</p>
+
 # ftask
 
 [![Language](https://img.shields.io/badge/-Fortran-734f96?logo=fortran&logoColor=white)](https://github.com/topics/fortran)

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="150" viewBox="0 0 460 150" role="img" aria-labelledby="title">
+  <title id="title">ftask</title>
+  <style>
+    .edge { stroke: #8a93a5; stroke-width: 4; stroke-linecap: round; fill: none; }
+    .head { fill: #8a93a5; }
+    .word { stroke: #2f3440; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    @media (prefers-color-scheme: dark) {
+      .word { stroke: #e6e8ee; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto">
+      <path class="head" d="M 0 0 L 10 5 L 0 10 z"/>
+    </marker>
+  </defs>
+
+  <!-- a small task graph: one task, two that depend on it, one that depends on both -->
+  <g>
+    <path class="edge" d="M 47 73 L 68 61" marker-end="url(#arrow)"/>
+    <path class="edge" d="M 47 97 L 68 109" marker-end="url(#arrow)"/>
+    <path class="edge" d="M 111 60 L 132 72" marker-end="url(#arrow)"/>
+    <path class="edge" d="M 111 110 L 132 98" marker-end="url(#arrow)"/>
+    <rect x="8" y="73" width="36" height="24" rx="8" fill="#1d7a55"/>
+    <rect x="72" y="36" width="36" height="24" rx="8" fill="#734f96"/>
+    <rect x="72" y="110" width="36" height="24" rx="8" fill="#3657c9"/>
+    <rect x="136" y="73" width="36" height="24" rx="8" fill="#a15c00"/>
+  </g>
+
+  <!-- the word "ftask", drawn as strokes so it does not depend on installed fonts -->
+  <g class="word">
+    <!-- f -->
+    <path d="M 204 110 V 56 Q 204 36 224 36"/>
+    <path d="M 192 64 H 220"/>
+    <!-- t -->
+    <path d="M 250 42 V 96 Q 250 110 264 110"/>
+    <path d="M 238 64 H 264"/>
+    <!-- a -->
+    <circle cx="304" cy="85" r="24"/>
+    <path d="M 328 61 V 110"/>
+    <!-- s -->
+    <path d="M 386 68 C 380 58 351 57 351 73 C 351 87 387 83 387 97 C 387 115 354 115 348 104"/>
+    <!-- k -->
+    <path d="M 410 35 V 110"/>
+    <path d="M 442 61 L 412 89"/>
+    <path d="M 423 80 L 446 110"/>
+  </g>
+</svg>
