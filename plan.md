@@ -11,8 +11,8 @@ osx-arm64, win-64. conda-forge has gfortran 16.2.0 and fpm 0.14.0 for all five.
 
 | Topic | Decision |
 |---|---|
-| License | BSD-3 (same as daglib) |
-| daglib | Used as an fpm dependency, pinned to tag `1.2.2`; used for Graphviz output |
+| License | BSD-3 |
+| Graph drawing | [fdot](https://github.com/jacobwilliams/fdot) (fpm dependency, tag `0.2.1`): SVG and DOT output, no Graphviz needed. daglib was used at first and then removed |
 | Task API | Both an abstract type (`ftask_task`) and a procedure-pointer wrapper (`procedure_task`) |
 | Scheduler | OpenMP tasks created as nodes become ready, with atomic dependency counters |
 | Build without OpenMP | Supported; nodes run one at a time in dependency order. Tested through a second manifest, `ci/serial/fpm.toml` |
@@ -22,25 +22,26 @@ osx-arm64, win-64. conda-forge has gfortran 16.2.0 and fpm 0.14.0 for all five.
 
 ## Design
 
-### What daglib is used for
+### Drawing the graph
 
-daglib (`dag_module`) can store a graph, sort it in dependency order (reporting cycles with `istat = -1`),
-and write Graphviz output. ftask uses it only for the Graphviz output (see "Changes during implementation"). In daglib, an edge means "depends on": `set_edges(i, [deps])` reads as
-"i depends on deps".
+fdot is the layout algorithm of Graphviz `dot`, ported to Fortran. It returns an SVG drawing as a string,
+with no external process, and is safe to use from several threads on different graphs. ftask builds an fdot
+graph from the task list (node `i` is task `i`, with an edge from each dependency to the task that depends on
+it) and writes it as SVG (`save_svg`) or as DOT (`save_dot`). fdot draws left to right (`'LR'`) or right to
+left (`'RL'`) only, and its node text is white, so the status colors are dark.
 
-Things daglib lacks or gets wrong, and how ftask handles them:
+daglib was the first choice for this, and for the graph itself. It was dropped because:
 
-* It has no index of the nodes that depend on a given node: `get_dependencies` scans the whole graph on every
-  call. ftask builds its own successor lists once, before a run.
-* `toposort` leaves `istat` unset when the graph is empty.
-* `toposort` is a recursive depth-first search, so its recursion depth equals the length of the longest
+* Its `toposort` is a recursive depth-first search, so its recursion depth equals the length of the longest
   chain. On Windows, where a thread's stack is 1 MB by default, a long chain can overflow the stack. ftask
   sorts and checks for cycles itself, with Kahn's algorithm, which does not recurse.
-* daglib is not thread-safe, so it is never called while tasks are running.
+* It has no index of the nodes that depend on a given node (`get_dependencies` scans the whole graph), so
+  ftask builds its own successor lists anyway.
+* Once ftask had its own graph arrays, daglib was used only to write DOT text, which fdot also does.
 
 ### Scheduler
 
-Before a run, ftask copies what it needs out of daglib into plain arrays:
+Before a run, ftask builds plain arrays from the task list:
 
 * `succ_ptr(n+1)` and `succ(:)`: the successors of each node (compressed sparse row layout)
 * `pred_ptr(n+1)` and `pred(:)`: the predecessors of each node
@@ -112,7 +113,8 @@ call g%add_dependency(d, a)                   ! d also depends on a (duplicates 
 
 call g%execute(istat, num_threads=4, on_error=FTASK_SKIP_DEPENDENTS)
 call g%print_report()                          ! per task: status, thread, start/end, duration
-call g%save_graphviz('run.dot')                ! nodes colored by final status
+call g%save_svg('run.svg')                     ! drawing, nodes colored by final status
+call g%save_dot('run.dot')                     ! the same graph for Graphviz
 call g%save_trace('run.json')                  ! Chrome trace format (chrome://tracing, Perfetto)
 call g%reset()                                 ! allows running the graph again
 ```
@@ -147,10 +149,10 @@ Each node's status is one of `FTASK_PENDING`, `FTASK_RUNNING`, `FTASK_DONE`, `FT
 
 | File | Contents |
 |---|---|
-| `src/ftask_kinds.f90` | Integer and real kinds; `ip` reuses `daglib_ip` |
+| `src/ftask_kinds.f90` | Integer and real kinds |
 | `src/ftask_task.f90` | `ftask_task`, `procedure_task`, `task_context`, status and policy constants |
 | `src/ftask_graph.F90` | `task_graph`: adds tasks and dependencies, checks the graph, builds the plain arrays, runs the scheduler (with and without OpenMP), keeps run records |
-| `src/ftask_report.f90` | Text report, Graphviz output with status colors, Chrome trace JSON, `ftask_log` |
+| `src/ftask_report.f90` | Text report, SVG and DOT drawings with status colors (fdot), Chrome trace JSON |
 | `src/ftask.f90` | Single module that re-exports the public API |
 | `example/` | A diamond graph, a build-pipeline-style graph, a parallel map-reduce |
 | `test/` | test-drive suites |
@@ -159,7 +161,7 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
 
 ## Phases
 
-- [x] **Phase 0: toolchain and project setup.** Add the `openmp` dependency to `fpm.toml`, pin daglib,
+- [x] **Phase 0: toolchain and project setup.** Add the `openmp` dependency to `fpm.toml`, pin the dependencies,
   set the license to BSD-3, turn off implicit typing, add all five platforms and the pixi tasks (`build`,
   `test`, `test-serial`, `examples`, `docs`), and add a `LICENSE` file.
 - [x] **Phase 1: graph and task types.** Kinds, task types, `task_graph`, checks for missing dependencies and
@@ -168,8 +170,8 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
   is the reference the parallel version must match.
 - [x] **Phase 3: OpenMP scheduler.** Tasks created as nodes become ready, continuing on the same thread,
   `acq_rel` counters, the `FTASK_STOP_ALL` flag, a `num_threads` argument, and the thread id of each node.
-- [x] **Phase 4: reporting.** Text report, Graphviz output (node colors set through daglib's per-node
-  styling), Chrome trace JSON, `ftask_log`.
+- [x] **Phase 4: reporting.** Text report, SVG and DOT drawings colored by status (fdot), Chrome trace
+  JSON, `ftask_log`.
 - [x] **Phase 5: tests.**
   - Every node starts only after all its dependencies finish, checked with a global atomic sequence counter
     on random graphs of 10,000 nodes.
@@ -186,8 +188,12 @@ The scheduler lives in the same module as `task_graph` because it needs the grap
 
 ## Changes during implementation
 
-* **Cycle check:** done in ftask with Kahn's algorithm (`task_graph%toposort`), not with daglib's recursive
-  `toposort`. See "What daglib is used for".
+* **daglib replaced by fdot:** the cycle check is done in ftask with Kahn's algorithm
+  (`task_graph%toposort`), and the graph is drawn with fdot. `save_graphviz` became `save_svg` and
+  `save_dot`. File errors return the new `FTASK_ERR_IO`, and layout errors return `FTASK_ERR_LAYOUT`. See
+  "Drawing the graph".
+* **fdot's license is EPL-2.0** (it is derived from Graphviz). ftask stays BSD-3. A program that links
+  ftask also contains fdot, and must meet the EPL-2.0 terms for fdot's part.
 * **Build without OpenMP:** fpm features and profiles were tried first: an `openmp` feature turned on by a
   `default` profile. But a project that depends on ftask does not get the features of ftask's `default`
   profile, even if its dependency entry lists `features = ["openmp"]` (tested with fpm 0.14.0). Its tasks

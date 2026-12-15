@@ -100,7 +100,8 @@
 
         ! implemented in the ftask_report submodule:
         procedure,public :: print_report
-        procedure,public :: save_graphviz
+        procedure,public :: save_svg
+        procedure,public :: save_dot
         procedure,public :: save_trace
 
         procedure :: prepare
@@ -114,15 +115,28 @@
             integer,intent(in),optional :: unit  !! output unit (default: standard output)
         end subroutine print_report
 
-        module subroutine save_graphviz(me, filename, rankdir, istat)
-            !! Write the graph in Graphviz dot format, with tasks
+        module subroutine save_svg(me, filename, direction, istat)
+            !! Draw the graph as an SVG image, with tasks colored by their
+            !! status in the last run. The layout is computed by fdot (the
+            !! layout algorithm of Graphviz dot, in Fortran), so Graphviz
+            !! does not need to be installed.
+            class(task_graph),intent(in) :: me
+            character(len=*),intent(in) :: filename
+            character(len=*),intent(in),optional :: direction !! 'LR' (default): tasks with no dependencies
+                                                              !! on the left; or 'RL'
+            integer(ip),intent(out),optional :: istat         !! `FTASK_OK`, `FTASK_ERR_INVALID_ARGUMENT`,
+                                                              !! `FTASK_ERR_LAYOUT` or `FTASK_ERR_IO`
+        end subroutine save_svg
+
+        module subroutine save_dot(me, filename, direction, istat)
+            !! Write the graph in the DOT language of Graphviz, with tasks
             !! colored by their status in the last run.
             class(task_graph),intent(in) :: me
             character(len=*),intent(in) :: filename
-            character(len=*),intent(in),optional :: rankdir !! layout direction (default 'BT':
-                                                            !! tasks with no dependencies at the top)
-            integer(ip),intent(out),optional :: istat       !! 0 if the file was written
-        end subroutine save_graphviz
+            character(len=*),intent(in),optional :: direction !! 'LR' (default) or 'RL'
+            integer(ip),intent(out),optional :: istat         !! `FTASK_OK`, `FTASK_ERR_INVALID_ARGUMENT`
+                                                              !! or `FTASK_ERR_IO`
+        end subroutine save_dot
 
         module subroutine save_trace(me, filename, istat)
             !! Write the last run in Chrome trace event format (JSON),

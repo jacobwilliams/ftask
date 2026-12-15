@@ -71,9 +71,9 @@
 
     write(*,'(/,A,I0,A,/)') 'istat = ', istat, ' (1 = a task failed)'
     call g%print_report()
-    call g%save_graphviz('pipeline.dot')
+    call g%save_svg('pipeline.svg')
     call g%save_trace('pipeline.json')
-    write(*,'(/,A)') 'wrote pipeline.dot (render with: dot -Tpng pipeline.dot -o pipeline.png)'
+    write(*,'(/,A)') 'wrote pipeline.svg (open in a web browser)'
     write(*,'(A)')   'wrote pipeline.json (open in https://ui.perfetto.dev)'
 
     end program pipeline

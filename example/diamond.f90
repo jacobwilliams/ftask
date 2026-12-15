@@ -29,7 +29,7 @@
     write(*,'(/,A,I0,/)') 'istat = ', istat
 
     call g%print_report()
-    call g%save_graphviz('diamond.dot')
+    call g%save_svg('diamond.svg')
     call g%save_trace('diamond.json')
 
     contains

@@ -4,16 +4,14 @@
 
     module ftask_kinds
 
-    use dag_module,      only: daglib_ip
-    use iso_fortran_env, only: real64
+    use iso_fortran_env, only: int32, real64
 
     implicit none
 
     private
 
-    integer,parameter,public :: ip = daglib_ip  !! integer kind for task ids and status codes
-                                                !! (the same kind as daglib's vertex numbers)
-    integer,parameter,public :: wp = real64     !! real kind for times
+    integer,parameter,public :: ip = int32   !! integer kind for task ids and status codes
+    integer,parameter,public :: wp = real64  !! real kind for times
 
     end module ftask_kinds
 !*******************************************************************************

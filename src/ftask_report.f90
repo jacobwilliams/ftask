@@ -1,11 +1,15 @@
 !*******************************************************************************
 !>
-!  Reports of a run: a text table, a Graphviz graph colored by status, and
-!  a Chrome trace (JSON) with one row per thread.
+!  Reports of a run: a text table, a drawing of the graph colored by status
+!  (SVG, or DOT for Graphviz), and a Chrome trace (JSON) with one row per
+!  thread.
+!
+!  The graph is laid out and drawn by fdot (https://github.com/jacobwilliams/fdot),
+!  which ports the layout algorithm of Graphviz dot to Fortran.
 
     submodule (ftask_graph_module) ftask_report
 
-    use dag_module, only: dag
+    use fdot, only: graph_t, RANK_LR, RANK_RL, FDOT_OK
 
     implicit none
 
@@ -64,70 +68,149 @@
 
 !*******************************************************************************
 !>
-!  Write the graph in Graphviz dot format, with tasks colored by their
-!  status in the last run. Arrows point from a task to the tasks that
-!  depend on it.
+!  Draw the graph as an SVG image, with tasks colored by their status in the
+!  last run. Arrows point from a task to the tasks that depend on it.
 
-    module subroutine save_graphviz(me, filename, rankdir, istat)
+    module subroutine save_svg(me, filename, direction, istat)
 
     class(task_graph),intent(in) :: me
     character(len=*),intent(in) :: filename
-    character(len=*),intent(in),optional :: rankdir
+    character(len=*),intent(in),optional :: direction
     integer(ip),intent(out),optional :: istat
 
-    type(dag) :: d
-    integer(ip) :: i, j, ndeps
-    integer :: iunit, iostat
-    character(len=:),allocatable :: str
+    type(graph_t) :: drawing
+    character(len=:),allocatable :: svg
+    integer(ip) :: istat_
+    integer :: stat
 
-    if (me%n == 0_ip) then
-        ! daglib does not allow an empty graph
-        str = 'digraph G {'//new_line('a')//'}'
-    else
-        call d%set_vertices(me%n)
-        do i = 1, me%n
-            call d%set_vertex_info(i, label=escape(me%nodes(i)%label, '"'), &
-                                   attributes=node_attributes(me%status(i)))
-            ndeps = size(me%nodes(i)%deps, kind=ip)
-            if (ndeps > 0_ip) then
-                ! daglib draws an edge from a task to each of its dependencies.
-                ! With rankdir=BT those point up, so tasks with no dependencies
-                ! are at the top; dir=back puts the arrowhead on the dependent task.
-                call d%set_edges(i, me%nodes(i)%deps, attributes=[('dir=back', j=1_ip, ndeps)])
-            end if
-        end do
-        if (present(rankdir)) then
-            str = d%generate_digraph(rankdir=rankdir)
+    call build_drawing(me, direction, drawing, istat_)
+    if (istat_ == FTASK_OK) then
+        if (me%n == 0_ip) then
+            svg = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"></svg>'
         else
-            str = d%generate_digraph(rankdir='BT')
+            call drawing%layout(stat)
+            if (stat == FDOT_OK) then
+                call drawing%write_svg(svg)
+            else
+                istat_ = FTASK_ERR_LAYOUT
+            end if
         end if
-        call d%destroy()
     end if
+    if (istat_ == FTASK_OK) call write_text_file(filename, svg, istat_)
+    if (present(istat)) istat = istat_
+
+    end subroutine save_svg
+!*******************************************************************************
+
+!*******************************************************************************
+!>
+!  Write the graph in the DOT language of Graphviz, with tasks colored by
+!  their status in the last run. Render it with, for example,
+!  `dot -Tpng graph.dot -o graph.png`.
+
+    module subroutine save_dot(me, filename, direction, istat)
+
+    class(task_graph),intent(in) :: me
+    character(len=*),intent(in) :: filename
+    character(len=*),intent(in),optional :: direction
+    integer(ip),intent(out),optional :: istat
+
+    type(graph_t) :: drawing
+    character(len=:),allocatable :: text
+    integer(ip) :: istat_
+
+    call build_drawing(me, direction, drawing, istat_)
+    if (istat_ == FTASK_OK) then
+        call drawing%write_dot(text)
+        call write_text_file(filename, text, istat_)
+    end if
+    if (present(istat)) istat = istat_
+
+    end subroutine save_dot
+!*******************************************************************************
+
+!*******************************************************************************
+!>
+!  The task graph as an fdot graph: node `i` is task `i`, and there is an
+!  edge from each dependency to the task that depends on it.
+
+    subroutine build_drawing(me, direction, drawing, istat)
+
+    class(task_graph),intent(in) :: me
+    character(len=*),intent(in),optional :: direction  !! 'LR' (default) or 'RL'
+    type(graph_t),intent(out) :: drawing
+    integer(ip),intent(out) :: istat  !! `FTASK_OK` or `FTASK_ERR_INVALID_ARGUMENT`
+
+    integer :: rank_direction, id
+    integer(ip) :: i, k, d
+
+    istat = FTASK_OK
+    rank_direction = RANK_LR
+    if (present(direction)) then
+        select case (direction)
+        case ('LR', 'lr'); rank_direction = RANK_LR
+        case ('RL', 'rl'); rank_direction = RANK_RL
+        case default
+            istat = FTASK_ERR_INVALID_ARGUMENT
+            return
+        end select
+    end if
+
+    call drawing%initialize(direction=rank_direction)
+    do i = 1, me%n
+        call drawing%add_node(me%nodes(i)%label, id, fill=status_colour(me%status(i)))
+    end do
+    do i = 1, me%n
+        do k = 1, size(me%nodes(i)%deps, kind=ip)
+            d = me%nodes(i)%deps(k)
+            if (d >= 1_ip .and. d <= me%n) call drawing%add_edge(int(d), int(i))
+        end do
+    end do
+
+    end subroutine build_drawing
+!*******************************************************************************
+
+!*******************************************************************************
+!>
+!  Fill colour of a task with status `s`. The text of a node is white,
+!  so the colours are dark.
+
+    pure function status_colour(s) result(colour)
+
+    integer(ip),intent(in) :: s
+    character(len=:),allocatable :: colour
+
+    select case (s)
+    case (FTASK_DONE);    colour = '#1d7a55'  ! green
+    case (FTASK_FAILED);  colour = '#c0392b'  ! red
+    case (FTASK_SKIPPED); colour = '#8a93a5'  ! light grey
+    case (FTASK_RUNNING); colour = '#a15c00'  ! amber
+    case default;         colour = '#646d7e'  ! slate: not run yet
+    end select
+
+    end function status_colour
+!*******************************************************************************
+
+!*******************************************************************************
+!>
+!  Write `text` to a file, replacing it.
+
+    subroutine write_text_file(filename, text, istat)
+
+    character(len=*),intent(in) :: filename
+    character(len=*),intent(in) :: text
+    integer(ip),intent(out) :: istat  !! `FTASK_OK` or `FTASK_ERR_IO`
+
+    integer :: iunit, iostat
 
     open(newunit=iunit, file=filename, status='replace', action='write', iostat=iostat)
     if (iostat == 0) then
-        write(iunit,'(A)',iostat=iostat) str
+        write(iunit,'(A)',iostat=iostat) text
         close(iunit)
     end if
-    if (present(istat)) istat = merge(FTASK_OK, FTASK_ERR_INVALID_ARGUMENT, iostat == 0)
+    istat = merge(FTASK_OK, FTASK_ERR_IO, iostat == 0)
 
-    contains
-
-        pure function node_attributes(s) result(att)
-        integer(ip),intent(in) :: s
-        character(len=:),allocatable :: att
-        character(len=:),allocatable :: color
-        select case (s)
-        case (FTASK_DONE);    color = 'palegreen'
-        case (FTASK_FAILED);  color = 'salmon'
-        case (FTASK_SKIPPED); color = 'lightgrey'
-        case (FTASK_RUNNING); color = 'gold'
-        case default;         color = 'white'
-        end select
-        att = 'shape=box,style="rounded,filled",fillcolor="'//color//'"'
-        end function node_attributes
-
-    end subroutine save_graphviz
+    end subroutine write_text_file
 !*******************************************************************************
 
 !*******************************************************************************
@@ -168,7 +251,7 @@
         write(iunit,'(A)') ']}'
         close(iunit)
     end if
-    if (present(istat)) istat = merge(FTASK_OK, FTASK_ERR_INVALID_ARGUMENT, iostat == 0)
+    if (present(istat)) istat = merge(FTASK_OK, FTASK_ERR_IO, iostat == 0)
 
     end subroutine save_trace
 !*******************************************************************************

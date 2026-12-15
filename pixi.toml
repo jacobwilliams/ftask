@@ -8,7 +8,7 @@ version = "0.1.0"
 [tasks]
 build = "fpm build --profile release"
 test = "fpm test --profile release"
-test-debug = "fpm test --flag '-g -O0 -fcheck=all -fbacktrace -Wall -Wextra -Wimplicit-interface'"
+test-debug = "fpm test --flag '-g -O0 -fcheck=all,no-array-temps -fbacktrace -Wall -Wextra -Wimplicit-interface'"
 test-serial = { cmd = "fpm test --profile release", cwd = "ci/serial" }
 examples = "fpm run --example --all --profile release"
 

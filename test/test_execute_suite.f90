@@ -439,6 +439,7 @@
     type(task_graph) :: g
     integer(ip) :: a, b, istat
     integer :: iunit
+    character(len=*),parameter :: svg_file = 'ftask_test_graph.svg'
     character(len=*),parameter :: dot_file = 'ftask_test_graph.dot'
     character(len=*),parameter :: trace_file = 'ftask_test_trace.json'
     character(len=:),allocatable :: text
@@ -448,12 +449,22 @@
     call g%execute(istat)
     call check(error, istat, FTASK_ERR_TASK_FAILED); if (allocated(error)) return
 
-    call g%save_graphviz(dot_file, istat=istat)
+    call g%save_svg(svg_file, istat=istat)
+    call check(error, istat, FTASK_OK); if (allocated(error)) return
+    text = read_file(svg_file)
+    call check(error, index(text, '<svg') > 0, 'svg element'); if (allocated(error)) return
+    call check(error, index(text, 'say &quot;hi&quot;') > 0, 'svg label escaping'); if (allocated(error)) return
+    call check(error, index(text, '#c0392b') > 0, 'failed task colour'); if (allocated(error)) return
+    call check(error, index(text, '#1d7a55') > 0, 'done task colour'); if (allocated(error)) return
+
+    call g%save_dot(dot_file, istat=istat)
     call check(error, istat, FTASK_OK); if (allocated(error)) return
     text = read_file(dot_file)
     call check(error, index(text, 'label="say \"hi\""') > 0, 'dot label escaping'); if (allocated(error)) return
-    call check(error, index(text, 'fillcolor="salmon"') > 0, 'failed task color'); if (allocated(error)) return
-    call check(error, index(text, '2 -> 1 [dir=back]') > 0, 'dot edge'); if (allocated(error)) return
+    call check(error, index(text, 'n1 -> n2') > 0, 'dot edge from dependency to task'); if (allocated(error)) return
+
+    call g%save_svg(svg_file, direction='TB', istat=istat)
+    call check(error, istat, FTASK_ERR_INVALID_ARGUMENT); if (allocated(error)) return
 
     call g%save_trace(trace_file, istat=istat)
     call check(error, istat, FTASK_OK); if (allocated(error)) return

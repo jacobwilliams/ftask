@@ -14,8 +14,7 @@ display: public
 source: true
 graph: true
 search: true
-extra_mods: dag_module:https://jacobwilliams.github.io/daglib/
-            iso_fortran_env:https://gcc.gnu.org/onlinedocs/gfortran/ISO_005fFORTRAN_005fENV.html
+extra_mods: iso_fortran_env:https://gcc.gnu.org/onlinedocs/gfortran/ISO_005fFORTRAN_005fENV.html
             omp_lib:https://www.openmp.org/spec-html/5.0/openmpch3.html
 md_extensions: markdown.extensions.toc
 ---

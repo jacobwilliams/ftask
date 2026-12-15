@@ -36,6 +36,8 @@
     integer(ip),parameter,public :: FTASK_ERR_BAD_DEPENDENCY   = -2_ip  !! a dependency id is not a task
     integer(ip),parameter,public :: FTASK_ERR_INVALID_ARGUMENT = -3_ip  !! an argument is out of range
     integer(ip),parameter,public :: FTASK_ERR_BUSY             = -4_ip  !! the graph is already running
+    integer(ip),parameter,public :: FTASK_ERR_IO               = -5_ip  !! a file could not be written
+    integer(ip),parameter,public :: FTASK_ERR_LAYOUT           = -6_ip  !! the graph could not be laid out
 
     type,public :: task_context
         !! Information passed to a task when it runs.

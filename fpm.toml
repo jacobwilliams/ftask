@@ -26,7 +26,7 @@ library = true
 
 [dependencies]
 openmp = "*"
-daglib = { git = "https://github.com/jacobwilliams/daglib.git", tag = "1.2.2" }
+fdot = { git = "https://github.com/jacobwilliams/fdot.git", tag = "0.2.1" }
 
 [dev-dependencies]
 test-drive = { git = "https://github.com/fortran-lang/test-drive.git", tag = "v0.6.1" }

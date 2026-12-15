@@ -8,10 +8,11 @@ finished and a thread is free, so independent branches of the graph run in paral
 * Before a run, the graph is checked for cycles and for dependencies on tasks that don't exist.
 * When a task fails, either everything downstream of it is skipped while the rest of the graph keeps
   running, or every task that hasn't started yet is skipped.
-* Each task's status, thread, and start and end times are recorded, and can be written as a text report, a
-  Graphviz graph colored by status, or a Chrome trace that shows when each task ran on each thread.
+* Each task's status, thread, and start and end times are recorded, and can be written as a text report, an
+  SVG drawing of the graph colored by status, or a Chrome trace that shows when each task ran on each thread.
 * The library also builds without OpenMP. Tasks then run one at a time in dependency order.
-* It uses [daglib](https://github.com/jacobwilliams/daglib) for the Graphviz output.
+* The graph is drawn with [fdot](https://github.com/jacobwilliams/fdot), the layout algorithm of Graphviz `dot`
+  ported to Fortran, so Graphviz does not need to be installed.
 
 ## Example
 
@@ -33,7 +34,7 @@ program diamond
     call g%execute(istat, num_threads=2)   ! left and right run at the same time
 
     call g%print_report()
-    call g%save_graphviz('diamond.dot')
+    call g%save_svg('diamond.svg')        ! open in a web browser
     call g%save_trace('diamond.json')      ! open in https://ui.perfetto.dev
 
 contains
@@ -110,7 +111,8 @@ its dependencies wrote: ftask makes all of a task's dependencies' writes visible
 | `g%status(id)`, `g%record(id)` | What happened to a task in the last run |
 | `g%wall_time_of_last_run()`, `g%threads_of_last_run()` | Totals for the last run |
 | `call g%print_report(unit)` | Table of the last run |
-| `call g%save_graphviz(file, rankdir, istat)` | Graph in dot format, colored by status |
+| `call g%save_svg(file, direction, istat)` | Drawing of the graph (SVG), colored by status; `direction` is `'LR'` (default) or `'RL'` |
+| `call g%save_dot(file, direction, istat)` | The same graph in the DOT language, for Graphviz |
 | `call g%save_trace(file, istat)` | Chrome trace JSON (Perfetto, chrome://tracing) |
 | `call g%reset()` / `call g%destroy()` | Clear the results of the last run / remove all tasks |
 
@@ -122,6 +124,9 @@ its dependencies wrote: ftask makes all of a task's dependencies' writes visible
 | `FTASK_ERR_TASK_FAILED` | At least one task failed |
 | `FTASK_ERR_CYCLE`, `FTASK_ERR_BAD_DEPENDENCY` | The graph is invalid; no task ran |
 | `FTASK_ERR_INVALID_ARGUMENT`, `FTASK_ERR_BUSY` | Bad `num_threads` or `on_error` value, or the graph is already running |
+
+The `save_*` routines return `FTASK_OK`, `FTASK_ERR_IO` if the file can't be written,
+`FTASK_ERR_INVALID_ARGUMENT` for a bad `direction`, or `FTASK_ERR_LAYOUT` if fdot can't lay out the graph.
 
 `on_error` can be:
 
@@ -169,4 +174,5 @@ pixi run -e docs docs   # build the API documentation with FORD into doc/
 
 ## License
 
-BSD-3-Clause. See [LICENSE](LICENSE).
+ftask is BSD-3-Clause; see [LICENSE](LICENSE). It depends on [fdot](https://github.com/jacobwilliams/fdot),
+which is under the Eclipse Public License 2.0 because it is derived from Graphviz.

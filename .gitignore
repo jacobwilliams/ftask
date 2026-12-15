@@ -11,5 +11,6 @@ build/
 
 # outputs of the examples
 /*.dot
+/*.svg
 /*.json
 /doc/
