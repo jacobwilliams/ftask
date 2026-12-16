@@ -243,6 +243,16 @@ pixi run -e docs docs           # build the API documentation with FORD into bui
 pixi run -e coverage coverage   # line coverage of src/ into build/coverage.xml
 ```
 
+## Known issues
+
+* **Windows: don't call `execute` inside another OpenMP parallel region.** With gfortran's OpenMP runtime
+  (libgomp) on Windows, a parallel region nested in another one, even one with a single thread, can corrupt
+  the heap when it ends: the program crashes or hangs. `execute` opens a parallel region, so call it outside
+  of any. This includes test frameworks that wrap tests in a parallel region (test-drive's `run_testsuite`
+  does; ftask's own tests use `run_selected` instead). A graph run from inside a task is fine with the
+  default settings, because OpenMP runs that inner region on a single thread. Linux and macOS are not
+  affected.
+
 ## License
 
 ftask is BSD-3-Clause; see [LICENSE](LICENSE). It depends on [fdot](https://github.com/jacobwilliams/fdot),
