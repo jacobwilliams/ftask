@@ -1,0 +1,438 @@
+<!-- -*- mode: jinja2 -*- -->
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Run tasks asynchronously, in parallel with OpenMP, in the order given by a directed acyclic graph.">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="../favicon.png">
+
+    <title>All Modules &ndash; ftask
+</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="../css/fontawesome.min.css" rel="stylesheet">
+    <link href="../css/brands.min.css" rel="stylesheet">
+    <link href="../css/regular.min.css" rel="stylesheet">
+    <link href="../css/solid.min.css" rel="stylesheet">
+    <link href="../css/v4-font-face.min.css" rel="stylesheet">
+    <link href="../css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="../css/local.css" rel="stylesheet">
+    <link href="../css/pygments.css" rel="stylesheet">
+    <script src="../js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="../index.html">ftask </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="../lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/absint.html">Abstract Interfaces</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="../lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="../search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-12" id='text'>
+			 <h1>Modules</h1>
+			 <table class="table">
+			 <thead><tr><th>Module</th><th>Source File</th><th>Description</th></tr></thead>
+			 <tbody>
+			   <tr class="active">
+                 <td><a href='../module/ftask.html'>ftask</a></td>
+                 <td><a href='../sourcefile/ftask.f90.html'>ftask.f90</a></td>
+                 <td></td>
+               </tr>
+<!--active-->			   <tr class="">
+                 <td><a href='../module/ftask_constants.html'>ftask_constants</a></td>
+                 <td><a href='../sourcefile/ftask_constants.f90.html'>ftask_constants.f90</a></td>
+                 <td></td>
+               </tr>
+<!---->			   <tr class="active">
+                 <td><a href='../module/ftask_context_module.html'>ftask_context_module</a></td>
+                 <td><a href='../sourcefile/ftask_context.f90.html'>ftask_context.f90</a></td>
+                 <td><a href="../module/ftask_context_module.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+<!--active-->			   <tr class="">
+                 <td><a href='../module/ftask_graph_module.html'>ftask_graph_module</a></td>
+                 <td><a href='../sourcefile/ftask_graph.f90.html'>ftask_graph.F90</a></td>
+                 <td><a href="../module/ftask_graph_module.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+                  			   <tr class=" submod">
+                 <td>&nbsp;&nbsp;&nbsp;<a href='../module/ftask_report.html'>ftask_report</a></td>
+                 <td><a href='../sourcefile/ftask_report.f90.html'>ftask_report.f90</a></td>
+                 <td><a href="../module/ftask_report.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+
+<!---->			   <tr class="active">
+                 <td><a href='../module/ftask_kinds.html'>ftask_kinds</a></td>
+                 <td><a href='../sourcefile/ftask_kinds.f90.html'>ftask_kinds.f90</a></td>
+                 <td></td>
+               </tr>
+<!--active-->			   <tr class="">
+                 <td><a href='../module/ftask_task_module.html'>ftask_task_module</a></td>
+                 <td><a href='../sourcefile/ftask_task.f90.html'>ftask_task.f90</a></td>
+                 <td><a href="../module/ftask_task_module.html" class="pull-right"><emph>Read more&hellip;</emph></a></td>
+               </tr>
+<!---->			 </tbody></table>
+             <div class="depgraph"><?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: module~~graph~~ModuleGraph Pages: 1 -->
+<svg id="modulegraphModuleGraph" width="855pt" height="187pt"
+ viewBox="0.00 0.00 855.00 187.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="module~~graph~~ModuleGraph" class="graph" transform="scale(0.938127 0.938127) rotate(0) translate(4 195.37)">
+<title>module~~graph~~ModuleGraph</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-195.37 907.39,-195.37 907.39,4 -4,4"/>
+<!-- module~ftask -->
+<g id="module~~graph~~ModuleGraph_node1" class="node">
+<title>module~ftask</title>
+<g id="a_module~~graph~~ModuleGraph_node1"><a xlink:href="../module/ftask.html" xlink:title="ftask">
+<polygon fill="#337ab7" stroke="#337ab7" points="893.13,-102.07 839.13,-102.07 839.13,-77.8 893.13,-77.8 893.13,-102.07"/>
+<text xml:space="preserve" text-anchor="middle" x="866.13" y="-86.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">ftask</text>
+</a>
+</g>
+</g>
+<!-- module~ftask_constants -->
+<g id="module~~graph~~ModuleGraph_node2" class="node">
+<title>module~ftask_constants</title>
+<g id="a_module~~graph~~ModuleGraph_node2"><a xlink:href="../module/ftask_constants.html" xlink:title="ftask_constants">
+<polygon fill="#337ab7" stroke="#337ab7" points="328.56,-76.07 235.29,-76.07 235.29,-51.8 328.56,-51.8 328.56,-76.07"/>
+<text xml:space="preserve" text-anchor="middle" x="281.93" y="-60.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">ftask_constants</text>
+</a>
+</g>
+</g>
+<!-- module~ftask&#45;&gt;module~ftask_constants -->
+<g id="module~~graph~~ModuleGraph_edge1" class="edge">
+<title>module~ftask&#45;&gt;module~ftask_constants</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M838.74,-91.49C812.25,-93.17 770.3,-96.11 734.11,-99.93"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M732.11,-99.93C689.77,-104.4 679.69,-90.36 637.35,-85.93 532.8,-74.98 410.29,-68.86 340.13,-65.99"/>
+<polygon fill="#000000" stroke="#000000" points="340.55,-62.5 330.42,-65.6 340.27,-69.5 340.55,-62.5"/>
+</g>
+<!-- module~ftask_context_module -->
+<g id="module~~graph~~ModuleGraph_node3" class="node">
+<title>module~ftask_context_module</title>
+<g id="a_module~~graph~~ModuleGraph_node3"><a xlink:href="../module/ftask_context_module.html" xlink:title="ftask_context_module">
+<polygon fill="#337ab7" stroke="#337ab7" points="491.58,-114.07 364.56,-114.07 364.56,-89.8 491.58,-89.8 491.58,-114.07"/>
+<text xml:space="preserve" text-anchor="middle" x="428.07" y="-98.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">ftask_context_module</text>
+</a>
+</g>
+</g>
+<!-- module~ftask&#45;&gt;module~ftask_context_module -->
+<g id="module~~graph~~ModuleGraph_edge2" class="edge">
+<title>module~ftask&#45;&gt;module~ftask_context_module</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M732.11,-99.93C666.41,-106.86 649.36,-95.15 583.46,-99.93"/>
+</g>
+<!-- module~ftask_graph_module -->
+<g id="module~~graph~~ModuleGraph_node4" class="node">
+<title>module~ftask_graph_module</title>
+<g id="a_module~~graph~~ModuleGraph_node4"><a xlink:href="../module/ftask_graph_module.html" xlink:title="ftask_graph_module">
+<polygon fill="#337ab7" stroke="#337ab7" points="792.87,-72.07 673.35,-72.07 673.35,-47.8 792.87,-47.8 792.87,-72.07"/>
+<text xml:space="preserve" text-anchor="middle" x="733.11" y="-56.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">ftask_graph_module</text>
+</a>
+</g>
+</g>
+<!-- module~ftask&#45;&gt;module~ftask_graph_module -->
+<g id="module~~graph~~ModuleGraph_edge3" class="edge">
+<title>module~ftask&#45;&gt;module~ftask_graph_module</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M838.93,-83.93C827.68,-81.35 813.97,-78.22 800.22,-75.07"/>
+<polygon fill="#000000" stroke="#000000" points="801.24,-71.71 790.71,-72.89 799.67,-78.53 801.24,-71.71"/>
+</g>
+<!-- module~ftask_kinds -->
+<g id="module~~graph~~ModuleGraph_node5" class="node">
+<title>module~ftask_kinds</title>
+<g id="a_module~~graph~~ModuleGraph_node5"><a xlink:href="../module/ftask_kinds.html" xlink:title="ftask_kinds">
+<polygon fill="#337ab7" stroke="#337ab7" points="199.29,-36.07 129.27,-36.07 129.27,-11.8 199.29,-11.8 199.29,-36.07"/>
+<text xml:space="preserve" text-anchor="middle" x="164.28" y="-20.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">ftask_kinds</text>
+</a>
+</g>
+</g>
+<!-- module~ftask&#45;&gt;module~ftask_kinds -->
+<g id="module~~graph~~ModuleGraph_edge4" class="edge">
+<title>module~ftask&#45;&gt;module~ftask_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M732.11,-99.93C682.39,-105.97 685.4,-146.8 637.35,-160.93 486.01,-205.43 428.76,-202.08 282.93,-141.93"/>
+</g>
+<!-- module~ftask_task_module -->
+<g id="module~~graph~~ModuleGraph_node7" class="node">
+<title>module~ftask_task_module</title>
+<g id="a_module~~graph~~ModuleGraph_node7"><a xlink:href="../module/ftask_task_module.html" xlink:title="ftask_task_module">
+<polygon fill="#337ab7" stroke="#337ab7" points="637.35,-152.07 527.58,-152.07 527.58,-127.8 637.35,-127.8 637.35,-152.07"/>
+<text xml:space="preserve" text-anchor="middle" x="582.46" y="-136.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">ftask_task_module</text>
+</a>
+</g>
+</g>
+<!-- module~ftask&#45;&gt;module~ftask_task_module -->
+<g id="module~~graph~~ModuleGraph_edge5" class="edge">
+<title>module~ftask&#45;&gt;module~ftask_task_module</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M732.11,-99.93C696.64,-103.67 657.76,-114.38 628.66,-123.78"/>
+<polygon fill="#000000" stroke="#000000" points="627.85,-120.36 619.45,-126.83 630.04,-127.01 627.85,-120.36"/>
+</g>
+<!-- module~ftask_constants&#45;&gt;module~ftask_kinds -->
+<g id="module~~graph~~ModuleGraph_edge6" class="edge">
+<title>module~ftask_constants&#45;&gt;module~ftask_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M244.65,-51.38C233.71,-47.6 221.56,-43.4 210.13,-39.44"/>
+<polygon fill="#000000" stroke="#000000" points="211.48,-36.21 200.88,-36.25 209.19,-42.82 211.48,-36.21"/>
+</g>
+<!-- module~ftask_context_module&#45;&gt;module~ftask_constants -->
+<g id="module~~graph~~ModuleGraph_edge7" class="edge">
+<title>module~ftask_context_module&#45;&gt;module~ftask_constants</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M379.47,-89.38C366.79,-86.04 352.95,-82.39 339.82,-78.93"/>
+<polygon fill="#000000" stroke="#000000" points="341.03,-75.63 330.47,-76.46 339.24,-82.4 341.03,-75.63"/>
+</g>
+<!-- module~ftask_context_module&#45;&gt;module~ftask_kinds -->
+<g id="module~~graph~~ModuleGraph_edge8" class="edge">
+<title>module~ftask_context_module&#45;&gt;module~ftask_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M397.99,-114.52C362.22,-129.22 303.69,-150.5 282.93,-141.93"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M280.93,-141.93C234.4,-122.74 197.33,-74.43 178.6,-45.93"/>
+<polygon fill="#000000" stroke="#000000" points="181.68,-44.25 173.36,-37.69 175.78,-48 181.68,-44.25"/>
+</g>
+<!-- module~ftask_graph_module&#45;&gt;module~ftask_constants -->
+<g id="module~~graph~~ModuleGraph_edge10" class="edge">
+<title>module~ftask_graph_module&#45;&gt;module~ftask_constants</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M427.07,-23.93C391.73,-26.34 353.13,-37.53 324.77,-47.47"/>
+<polygon fill="#000000" stroke="#000000" points="323.7,-44.14 315.48,-50.82 326.07,-50.72 323.7,-44.14"/>
+</g>
+<!-- module~ftask_graph_module&#45;&gt;module~ftask_context_module -->
+<g id="module~~graph~~ModuleGraph_edge11" class="edge">
+<title>module~ftask_graph_module&#45;&gt;module~ftask_context_module</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M699.67,-72.5C669.97,-83.08 624.51,-96.95 583.46,-99.93"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M581.46,-99.93C555.95,-101.78 527.97,-102.52 503.02,-102.72"/>
+<polygon fill="#000000" stroke="#000000" points="503.29,-99.22 493.31,-102.77 503.33,-106.22 503.29,-99.22"/>
+</g>
+<!-- module~ftask_graph_module&#45;&gt;module~ftask_kinds -->
+<g id="module~~graph~~ModuleGraph_edge12" class="edge">
+<title>module~ftask_graph_module&#45;&gt;module~ftask_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M280.93,-23.93C257.97,-21.99 232.36,-21.79 211.08,-22.16"/>
+<polygon fill="#000000" stroke="#000000" points="211.19,-18.66 201.27,-22.38 211.34,-25.66 211.19,-18.66"/>
+</g>
+<!-- module~ftask_graph_module&#45;&gt;module~ftask_task_module -->
+<g id="module~~graph~~ModuleGraph_edge13" class="edge">
+<title>module~ftask_graph_module&#45;&gt;module~ftask_task_module</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M699.99,-72.45C691.13,-76.35 681.68,-80.95 673.35,-85.93 655.95,-96.33 654.57,-103.24 637.35,-113.93 632.69,-116.82 627.65,-119.63 622.6,-122.26"/>
+<polygon fill="#000000" stroke="#000000" points="621.05,-119.12 613.67,-126.72 624.18,-125.39 621.05,-119.12"/>
+</g>
+<!-- iso_fortran_env -->
+<g id="module~~graph~~ModuleGraph_node9" class="node">
+<title>iso_fortran_env</title>
+<g id="a_module~~graph~~ModuleGraph_node9"><a xlink:href="http://fortranwiki.org/fortran/show/iso_fortran_env" xlink:title="iso_fortran_env">
+<polygon fill="#337ab7" stroke="#337ab7" points="93.27,-36.07 0,-36.07 0,-11.8 93.27,-11.8 93.27,-36.07"/>
+<text xml:space="preserve" text-anchor="middle" x="46.63" y="-20.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">iso_fortran_env</text>
+</a>
+</g>
+</g>
+<!-- module~ftask_graph_module&#45;&gt;iso_fortran_env -->
+<g id="module~~graph~~ModuleGraph_edge9" class="edge">
+<title>module~ftask_graph_module&#45;&gt;iso_fortran_env</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M677.79,-47.32C617.27,-34.71 516.42,-17.98 429.07,-23.93"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M427.07,-23.93C363.06,-26.63 346.76,-29.32 282.93,-23.93"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M280.93,-23.93C243.59,-20.78 236.46,-7.63 199.29,-2.93 168.42,0.98 160.14,0.98 129.27,-2.93 119.46,-4.17 109.14,-6.22 99.27,-8.57"/>
+<polygon fill="#000000" stroke="#000000" points="98.67,-5.11 89.82,-10.94 100.37,-11.9 98.67,-5.11"/>
+</g>
+<!-- module~ftask_kinds&#45;&gt;iso_fortran_env -->
+<g id="module~~graph~~ModuleGraph_edge14" class="edge">
+<title>module~ftask_kinds&#45;&gt;iso_fortran_env</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M128.9,-23.93C121.38,-23.93 113.24,-23.93 105.1,-23.93"/>
+<polygon fill="#000000" stroke="#000000" points="105.18,-20.43 95.18,-23.93 105.18,-27.43 105.18,-20.43"/>
+</g>
+<!-- module~ftask_report -->
+<g id="module~~graph~~ModuleGraph_node6" class="node">
+<title>module~ftask_report</title>
+<g id="a_module~~graph~~ModuleGraph_node6"><a xlink:href="../module/ftask_report.html" xlink:title="ftask_report">
+<polygon fill="#5bc0de" stroke="#5bc0de" points="903.39,-50.07 828.87,-50.07 828.87,-25.8 903.39,-25.8 903.39,-50.07"/>
+<text xml:space="preserve" text-anchor="middle" x="866.13" y="-34.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">ftask_report</text>
+</a>
+</g>
+</g>
+<!-- module~ftask_report&#45;&gt;module~ftask_graph_module -->
+<g id="module~~graph~~ModuleGraph_edge16" class="edge">
+<title>module~ftask_report&#45;&gt;module~ftask_graph_module</title>
+<path fill="none" stroke="#000000" d="M828.63,-44.06C820.95,-45.35 812.59,-46.75 804.14,-48.17"/>
+<polygon fill="#000000" stroke="#000000" points="803.79,-44.68 794.5,-49.79 804.95,-51.59 803.79,-44.68"/>
+</g>
+<!-- fdot -->
+<g id="module~~graph~~ModuleGraph_node8" class="node">
+<title>fdot</title>
+<polygon fill="#337ab7" stroke="#337ab7" points="760.11,-30.07 706.11,-30.07 706.11,-5.8 760.11,-5.8 760.11,-30.07"/>
+<text xml:space="preserve" text-anchor="middle" x="733.11" y="-14.33" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">fdot</text>
+</g>
+<!-- module~ftask_report&#45;&gt;fdot -->
+<g id="module~~graph~~ModuleGraph_edge15" class="edge">
+<title>module~ftask_report&#45;&gt;fdot</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M828.63,-32.36C810.87,-29.65 789.54,-26.39 771.64,-23.66"/>
+<polygon fill="#000000" stroke="#000000" points="772.35,-20.23 761.94,-22.18 771.3,-27.15 772.35,-20.23"/>
+</g>
+<!-- module~ftask_task_module&#45;&gt;module~ftask_constants -->
+<g id="module~~graph~~ModuleGraph_edge18" class="edge">
+<title>module~ftask_task_module&#45;&gt;module~ftask_constants</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M527.14,-142.02C498.04,-142.79 461.59,-143.2 429.07,-141.93"/>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M427.07,-141.93C378.75,-140.04 331.05,-106.28 304.45,-83.8"/>
+<polygon fill="#000000" stroke="#000000" points="306.93,-81.32 297.1,-77.39 302.33,-86.6 306.93,-81.32"/>
+</g>
+<!-- module~ftask_task_module&#45;&gt;module~ftask_context_module -->
+<g id="module~~graph~~ModuleGraph_edge19" class="edge">
+<title>module~ftask_task_module&#45;&gt;module~ftask_context_module</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M531.14,-127.38C518.21,-124.16 504.14,-120.65 490.7,-117.3"/>
+<polygon fill="#000000" stroke="#000000" points="491.62,-113.92 481.07,-114.9 489.92,-120.71 491.62,-113.92"/>
+</g>
+<!-- module~ftask_task_module&#45;&gt;module~ftask_kinds -->
+<g id="module~~graph~~ModuleGraph_edge20" class="edge">
+<title>module~ftask_task_module&#45;&gt;module~ftask_kinds</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M427.07,-141.93C363.05,-139.43 342.15,-166.36 282.93,-141.93"/>
+</g>
+<!-- module~ftask_task_module&#45;&gt;iso_fortran_env -->
+<g id="module~~graph~~ModuleGraph_edge17" class="edge">
+<title>module~ftask_task_module&#45;&gt;iso_fortran_env</title>
+<path fill="none" stroke="#000000" stroke-dasharray="5,2" d="M427.07,-141.93C341.67,-138.6 316.77,-181.72 235.29,-155.93 165.52,-133.85 99.24,-75.47 67.38,-44.27"/>
+<polygon fill="#000000" stroke="#000000" points="69.95,-41.9 60.4,-37.31 65.01,-46.85 69.95,-41.9"/>
+</g>
+</g>
+</svg>
+</div>                <script>
+                  var panmodulegraphModuleGraph = svgPanZoom('#modulegraphModuleGraph',
+                    {zoomEnabled: true, controlIconsEnabled: true, fit: true, center: true,}
+                  );
+                </script>          <div>
+            <a type="button" class="graph-help" data-bs-toggle="modal" href="#ModuleGraph-help-text">Help</a>
+          </div>
+          <div class="modal fade" id="ModuleGraph-help-text" tabindex="-1" role="dialog">
+            <div class="modal-dialog modal-lg" role="document">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title" id="-graph-help-label">Graph Key</h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<p>Nodes of different colours represent the following: </p>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 14.1.2 (20260126.1125)
+ -->
+<!-- Title: Graph Key Pages: 1 -->
+<svg width="511pt" height="32pt"
+ viewBox="0.00 0.00 511.00 32.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 28.27)">
+<title>Graph Key</title>
+<polygon fill="white" stroke="none" points="-4,4 -4,-28.27 506.88,-28.27 506.88,4 -4,4"/>
+<!-- Module -->
+<g id="node1" class="node">
+<title>Module</title>
+<polygon fill="#337ab7" stroke="#337ab7" points="54,-24.27 0,-24.27 0,0 54,0 54,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="27" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Module</text>
+</g>
+<!-- Submodule -->
+<g id="node2" class="node">
+<title>Submodule</title>
+<polygon fill="#5bc0de" stroke="#5bc0de" points="144.13,-24.27 71.87,-24.27 71.87,0 144.13,0 144.13,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="108" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Submodule</text>
+</g>
+<!-- Subroutine -->
+<g id="node3" class="node">
+<title>Subroutine</title>
+<polygon fill="#d9534f" stroke="#d9534f" points="231.63,-24.27 162.37,-24.27 162.37,0 231.63,0 231.63,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="197" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Subroutine</text>
+</g>
+<!-- Function -->
+<g id="node4" class="node">
+<title>Function</title>
+<polygon fill="#d94e8f" stroke="#d94e8f" points="306.26,-24.27 249.74,-24.27 249.74,0 306.26,0 306.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="278" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Function</text>
+</g>
+<!-- Program -->
+<g id="node5" class="node">
+<title>Program</title>
+<polygon fill="#f0ad4e" stroke="#f0ad4e" points="381.26,-24.27 324.74,-24.27 324.74,0 381.26,0 381.26,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="353" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50" fill="white">Program</text>
+</g>
+<!-- This Page&#39;s Entity -->
+<g id="node6" class="node">
+<title>This Page&#39;s Entity</title>
+<polygon fill="none" stroke="black" points="502.88,-24.27 399.12,-24.27 399.12,0 502.88,0 502.88,-24.27"/>
+<text xml:space="preserve" text-anchor="middle" x="451" y="-8.53" font-family="Helvetica,sans-Serif" font-size="10.50">This Page&#39;s Entity</text>
+</g>
+</g>
+</svg>
+
+<p>Solid arrows point from a submodule to the (sub)module which it is
+descended from. Dashed arrows point from a module or program unit to 
+modules which it uses.
+</p>
+ </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              ftask
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>

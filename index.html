@@ -1,0 +1,492 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="description" content="Run tasks asynchronously, in parallel with OpenMP, in the order given by a directed acyclic graph.">
+    <meta name="author" content="Jacob Williams" >
+    <link rel="icon" href="./favicon.png">
+
+    <title> ftask </title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Font Awesome -->
+    <link href="./css/fontawesome.min.css" rel="stylesheet">
+    <link href="./css/brands.min.css" rel="stylesheet">
+    <link href="./css/regular.min.css" rel="stylesheet">
+    <link href="./css/solid.min.css" rel="stylesheet">
+    <link href="./css/v4-font-face.min.css" rel="stylesheet">
+    <link href="./css/v4-shims.min.css" rel="stylesheet">
+    <!-- MathJax -->
+    <script type="text/x-mathjax-config">
+      MathJax.Hub.Config({
+        TeX: { equationNumbers: { autoNumber: "AMS" } }
+      });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@2.7.9/MathJax.js?config=TeX-AMS-MML_HTMLorMML" async
+            integrity="sha256-DViIOMYdwlM/axqoGDPeUyf0urLoHMN4QACBKyB58Uw=" crossorigin="anonymous"></script>
+    <!-- Other scripts and stylesheets -->
+    <link href="./css/local.css" rel="stylesheet">
+    <link href="./css/pygments.css" rel="stylesheet">
+    <script src="./js/svg-pan-zoom.min.js"></script>
+  </head>
+
+  <body>
+
+    <!-- Fixed navbar -->
+    <div class="container-fluid mb-sm-4 mb-xl-2">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+        <div class="container">
+          <a class="navbar-brand" href="./index.html">ftask </a>
+          <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar"
+                  aria-expanded="false" aria-controls="navbar" aria-label="Toggle navigation">
+                  <span class="navbar-toggler-icon">
+          </button>
+
+          <div id="navbar" class="navbar-collapse collapse">
+            <ul class="navbar-nav">
+                  <li class="nav-item">
+                    <a class="nav-link" href="./lists/files.html">Source Files</a>
+                  </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="./lists/modules.html">Modules</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="./lists/procedures.html">Procedures</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="./lists/absint.html">Abstract Interfaces</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="./lists/types.html">Derived Types</a>
+                </li>
+            </ul>
+              <div class="d-flex align-items-end flex-grow-1">
+                <form action="./search.html" role="search" class="ms-auto">
+                  <input type="text" class="form-control" aria-label="Search" placeholder="Search" name="q" id="tipue_search_input" autocomplete="off" required>
+                </form>
+              </div>
+          </div><!--/.nav-collapse -->
+        </div>
+      </nav>
+    </div>
+
+    <div class="container">
+  <!-- Main component for a primary marketing message or call to action -->
+    <div class="p-5 mb-4 bg-light border rounded-3" id="jumbotron">
+      <p>Run tasks asynchronously, in parallel with OpenMP, in the order given by a directed acyclic graph.</p>
+        <p> Find us on&hellip;</p>
+      <p>
+        <a class="btn btn-lg btn-primary" href="https://github.com/jacobwilliams/ftask" role="button">GitHub</a>
+        
+        
+        
+        
+      </p>
+    </div>
+
+      <div class="row" id='text'>
+        <div class=col-md-8>
+          <h1>ftask</h1>
+          <p align="center">
+  <img src="media/ftask-logo.svg" alt="ftask logo" width="400">
+</p>
+
+<h1 id="ftask">ftask</h1>
+<p><a href="https://github.com/topics/fortran"><img alt="Language" src="https://img.shields.io/badge/-Fortran-734f96?logo=fortran&amp;logoColor=white"></a>
+<a href="https://jacobwilliams.github.io/ftask/"><img alt="Docs" src="https://img.shields.io/badge/docs-API%20reference-blue.svg"></a>
+<a href="https://github.com/jacobwilliams/ftask/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/jacobwilliams/ftask/actions/workflows/ci.yml/badge.svg"></a>
+<a href="https://codecov.io/gh/jacobwilliams/ftask"><img alt="codecov" src="https://codecov.io/gh/jacobwilliams/ftask/branch/master/graph/badge.svg"></a></p>
+<p><strong>ftask</strong> is a Modern Fortran library for running tasks asynchronously. Tasks and the dependencies between
+them form a directed acyclic graph (DAG). With OpenMP, a task starts as soon as all of its dependencies have
+finished and a thread is free, so independent branches of the graph run in parallel.</p>
+<ul>
+<li>Tasks are objects that extend <code>ftask_task</code>, or plain subroutines wrapped in a <code>procedure_task</code>.</li>
+<li>A task can send data to the tasks that depend on it; each of them gets its own copy.</li>
+<li>Before a run, the graph is checked for cycles and for dependencies on tasks that don't exist.</li>
+<li>When a task fails, either everything downstream of it is skipped while the rest of the graph keeps
+  running, or every task that hasn't started yet is skipped.</li>
+<li>Each task's status, thread, and start and end times are recorded, and can be written as a text report, an
+  SVG drawing of the graph colored by status, or a Chrome trace that shows when each task ran on each thread.</li>
+<li>The library also builds without OpenMP. Tasks then run one at a time in dependency order.</li>
+<li>The graph is drawn with <a href="https://github.com/jacobwilliams/fdot">fdot</a>, the layout algorithm of Graphviz <code>dot</code>
+  ported to Fortran, so Graphviz does not need to be installed.</li>
+</ul>
+<h2 id="example">Example</h2>
+<div class="codehilite"><pre><span></span><code><span class="k">program </span><span class="n">diamond</span><span class="w"></span>
+
+<span class="w">    </span><span class="k">use </span><span class="n">ftask</span><span class="w"></span>
+
+<span class="w">    </span><span class="k">implicit none</span>
+
+<span class="k">    type</span><span class="p">(</span><span class="n">task_graph</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">g</span><span class="w"></span>
+<span class="w">    </span><span class="kt">integer</span><span class="p">(</span><span class="n">ip</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">load</span><span class="p">,</span><span class="w"> </span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="p">,</span><span class="w"> </span><span class="n">combine</span><span class="p">,</span><span class="w"> </span><span class="n">istat</span><span class="w"></span>
+
+<span class="w">    </span><span class="n">load</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">%</span><span class="n">add_task</span><span class="p">(</span><span class="n">procedure_task</span><span class="p">(</span><span class="n">work</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;load&#39;</span><span class="p">),</span><span class="w">    </span><span class="n">label</span><span class="o">=</span><span class="s1">&#39;load&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">    </span><span class="n">left</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">%</span><span class="n">add_task</span><span class="p">(</span><span class="n">procedure_task</span><span class="p">(</span><span class="n">work</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;left&#39;</span><span class="p">),</span><span class="w">    </span><span class="n">depends_on</span><span class="o">=</span><span class="p">[</span><span class="n">load</span><span class="p">],</span><span class="w">        </span><span class="n">label</span><span class="o">=</span><span class="s1">&#39;left&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">    </span><span class="n">right</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">%</span><span class="n">add_task</span><span class="p">(</span><span class="n">procedure_task</span><span class="p">(</span><span class="n">work</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;right&#39;</span><span class="p">),</span><span class="w">   </span><span class="n">depends_on</span><span class="o">=</span><span class="p">[</span><span class="n">load</span><span class="p">],</span><span class="w">        </span><span class="n">label</span><span class="o">=</span><span class="s1">&#39;right&#39;</span><span class="p">)</span><span class="w"></span>
+<span class="w">    </span><span class="n">combine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">%</span><span class="n">add_task</span><span class="p">(</span><span class="n">procedure_task</span><span class="p">(</span><span class="n">work</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;combine&#39;</span><span class="p">),</span><span class="w"> </span><span class="n">depends_on</span><span class="o">=</span><span class="p">[</span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="p">],</span><span class="w"> </span><span class="n">label</span><span class="o">=</span><span class="s1">&#39;combine&#39;</span><span class="p">)</span><span class="w"></span>
+
+<span class="w">    </span><span class="k">call </span><span class="n">g</span><span class="p">%</span><span class="n">execute</span><span class="p">(</span><span class="n">istat</span><span class="p">,</span><span class="w"> </span><span class="n">num_threads</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w">   </span><span class="c">! left and right run at the same time</span>
+
+<span class="w">    </span><span class="k">call </span><span class="n">g</span><span class="p">%</span><span class="n">print_report</span><span class="p">()</span><span class="w"></span>
+<span class="w">    </span><span class="k">call </span><span class="n">g</span><span class="p">%</span><span class="n">save_svg</span><span class="p">(</span><span class="s1">&#39;diamond.svg&#39;</span><span class="p">)</span><span class="w">        </span><span class="c">! open in a web browser</span>
+<span class="w">    </span><span class="k">call </span><span class="n">g</span><span class="p">%</span><span class="n">save_trace</span><span class="p">(</span><span class="s1">&#39;diamond.json&#39;</span><span class="p">)</span><span class="w">      </span><span class="c">! open in https://ui.perfetto.dev</span>
+
+<span class="k">contains</span>
+
+<span class="k">    subroutine </span><span class="n">work</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="k">data</span><span class="p">,</span><span class="w"> </span><span class="n">istat</span><span class="p">)</span><span class="w"></span>
+<span class="w">        </span><span class="k">type</span><span class="p">(</span><span class="n">task_context</span><span class="p">),</span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w">   </span><span class="kd">::</span><span class="w"> </span><span class="n">ctx</span><span class="w">    </span><span class="c">! task id, thread number, number of threads</span>
+<span class="w">        </span><span class="k">class</span><span class="p">(</span><span class="o">*</span><span class="p">),</span><span class="k">intent</span><span class="p">(</span><span class="n">inout</span><span class="p">),</span><span class="k">optional</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="k">data</span><span class="w">   </span><span class="c">! the data given to procedure_task</span>
+<span class="w">        </span><span class="kt">integer</span><span class="p">(</span><span class="n">ip</span><span class="p">),</span><span class="k">intent</span><span class="p">(</span><span class="n">inout</span><span class="p">)</span><span class="w">       </span><span class="kd">::</span><span class="w"> </span><span class="n">istat</span><span class="w">  </span><span class="c">! set to nonzero to report a failure</span>
+<span class="w">        </span><span class="k">select type</span><span class="w"> </span><span class="p">(</span><span class="k">data</span><span class="p">)</span><span class="w"></span>
+<span class="w">        </span><span class="k">type is</span><span class="w"> </span><span class="p">(</span><span class="kt">character</span><span class="p">(</span><span class="nb">len</span><span class="o">=*</span><span class="p">))</span><span class="w"></span>
+<span class="w">            </span><span class="k">call </span><span class="n">ftask_log</span><span class="p">(</span><span class="s1">&#39;running &#39;</span><span class="o">//</span><span class="k">data</span><span class="p">)</span><span class="w">      </span><span class="c">! a whole line, even with other threads writing</span>
+<span class="w">        </span><span class="k">end select</span>
+<span class="k">    end subroutine </span><span class="n">work</span><span class="w"></span>
+
+<span class="k">end program </span><span class="n">diamond</span><span class="w"></span>
+</code></pre></div>
+
+<p>Output of <code>print_report</code>:</p>
+<div class="codehilite"><pre><span></span><code><span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="n">label</span><span class="w">                      </span><span class="n">status</span><span class="w"> </span><span class="n">thread</span><span class="w">    </span><span class="n">start</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w">      </span><span class="n">end</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="n">duration</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w">  </span><span class="n">istat</span><span class="w"></span>
+<span class="w">     </span><span class="mi">1</span><span class="w"> </span><span class="nb">load</span><span class="w">                         </span><span class="n">done</span><span class="w">      </span><span class="mi">0</span><span class="w">     </span><span class="mf">0.000037</span><span class="w">     </span><span class="mf">0.100061</span><span class="w">     </span><span class="mf">0.100024</span><span class="w">      </span><span class="mi">0</span><span class="w"></span>
+<span class="w">     </span><span class="mi">2</span><span class="w"> </span><span class="n">left</span><span class="w">                         </span><span class="n">done</span><span class="w">      </span><span class="mi">1</span><span class="w">     </span><span class="mf">0.100062</span><span class="w">     </span><span class="mf">0.200088</span><span class="w">     </span><span class="mf">0.100026</span><span class="w">      </span><span class="mi">0</span><span class="w"></span>
+<span class="w">     </span><span class="mi">3</span><span class="w"> </span><span class="n">right</span><span class="w">                        </span><span class="n">done</span><span class="w">      </span><span class="mi">0</span><span class="w">     </span><span class="mf">0.100062</span><span class="w">     </span><span class="mf">0.200084</span><span class="w">     </span><span class="mf">0.100022</span><span class="w">      </span><span class="mi">0</span><span class="w"></span>
+<span class="w">     </span><span class="mi">4</span><span class="w"> </span><span class="n">combine</span><span class="w">                      </span><span class="n">done</span><span class="w">      </span><span class="mi">1</span><span class="w">     </span><span class="mf">0.200088</span><span class="w">     </span><span class="mf">0.300094</span><span class="w">     </span><span class="mf">0.100006</span><span class="w">      </span><span class="mi">0</span><span class="w"></span>
+
+<span class="n">tasks</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="p">(</span><span class="n">done</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">failed</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">skipped</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="n">run</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"></span>
+<span class="n">threads</span><span class="p">:</span><span class="w">          </span><span class="mi">2</span><span class="w"></span>
+<span class="n">wall</span><span class="w"> </span><span class="n">time</span><span class="p">:</span><span class="w">         </span><span class="mf">0.300262</span><span class="w"> </span><span class="n">s</span><span class="w"></span>
+<span class="n">time</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">tasks</span><span class="p">:</span><span class="w">     </span><span class="mf">0.400069</span><span class="w"> </span><span class="n">s</span><span class="w"></span>
+<span class="n">parallelism</span><span class="p">:</span><span class="w">          </span><span class="mf">1.332</span><span class="w"></span>
+</code></pre></div>
+
+<p>The <a href="example">example</a> folder also has:</p>
+<ul>
+<li><a href="example/pipeline.f90">pipeline.f90</a>: a build pipeline written with a custom task type, in which one step
+  fails and the steps that depend on it are skipped</li>
+<li><a href="example/map_reduce.f90">map_reduce.f90</a>: partial sums computed in parallel, then added together</li>
+<li><a href="example/data_flow.f90">data_flow.f90</a>: signals made, smoothed and summarized, passed from task to task</li>
+</ul>
+<p>This is the drawing the pipeline example writes with <code>save_svg</code>. Step <code>c.o</code> failed (red), so <code>app</code> and
+<code>package</code>, which depend on it, were skipped (grey). Every other step finished (green).</p>
+<p><img alt="Task graph of the pipeline example, colored by status" src="media/pipeline.svg"></p>
+<h2 id="writing-a-task">Writing a task</h2>
+<p>Extend <code>ftask_task</code> and implement <code>execute</code>:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">type</span><span class="p">,</span><span class="w"> </span><span class="k">extends</span><span class="p">(</span><span class="n">ftask_task</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">my_task</span><span class="w"></span>
+<span class="w">    </span><span class="kt">integer</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">chunk</span><span class="w"></span>
+<span class="k">contains</span>
+<span class="k">    procedure</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">execute</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">my_task_execute</span><span class="w"></span>
+<span class="k">end type</span>
+
+<span class="k">subroutine </span><span class="n">my_task_execute</span><span class="p">(</span><span class="n">me</span><span class="p">,</span><span class="w"> </span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="n">istat</span><span class="p">)</span><span class="w"></span>
+<span class="w">    </span><span class="k">class</span><span class="p">(</span><span class="n">my_task</span><span class="p">),</span><span class="k">intent</span><span class="p">(</span><span class="n">inout</span><span class="p">)</span><span class="w">  </span><span class="kd">::</span><span class="w"> </span><span class="n">me</span><span class="w"></span>
+<span class="w">    </span><span class="k">type</span><span class="p">(</span><span class="n">task_context</span><span class="p">),</span><span class="k">intent</span><span class="p">(</span><span class="n">in</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">ctx</span><span class="w"></span>
+<span class="w">    </span><span class="kt">integer</span><span class="p">(</span><span class="n">ip</span><span class="p">),</span><span class="k">intent</span><span class="p">(</span><span class="n">inout</span><span class="p">)</span><span class="w">     </span><span class="kd">::</span><span class="w"> </span><span class="n">istat</span><span class="w">   </span><span class="c">! 0 on entry; set it to nonzero to report a failure</span>
+<span class="w">    </span><span class="c">! ... do the work ...</span>
+<span class="k">end subroutine</span><span class="w"></span>
+</code></pre></div>
+
+<p>The graph stores its own copy of each task. To read results back from a task object after the run, use
+<code>g%get_task(id, task)</code>, or have the task write its results somewhere you own.</p>
+<p><strong>Thread safety.</strong> Tasks with no dependency path between them can run at the same time. A task must not
+write data that another task could be reading or writing at the same time. A task can safely read anything
+its dependencies wrote: ftask makes all of a task's dependencies' writes visible to it before it starts.</p>
+<h2 id="passing-data-between-tasks">Passing data between tasks</h2>
+<p>A task can send data to the tasks that depend on it directly. This is for what those tasks need to run, not
+for the results of the run: after a run, the graph holds no data.</p>
+<p>Data is any type that extends <code>ftask_data</code>, which has nothing to implement:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">type</span><span class="p">,</span><span class="w"> </span><span class="k">extends</span><span class="p">(</span><span class="n">ftask_data</span><span class="p">)</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="nb">signal</span>
+<span class="nb">    </span><span class="kt">real</span><span class="p">(</span><span class="n">wp</span><span class="p">),</span><span class="w"> </span><span class="k">allocatable</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">x</span><span class="p">(:)</span><span class="w"></span>
+<span class="k">end type</span><span class="w"></span>
+</code></pre></div>
+
+<p>A task sends data through its context, and the tasks that depend on it read it as inputs, numbered in the
+order of their <code>depends_on</code> list:</p>
+<div class="codehilite"><pre><span></span><code><span class="c">! sender</span>
+<span class="k">call </span><span class="n">ctx</span><span class="p">%</span><span class="n">set_output</span><span class="p">(</span><span class="nb">signal</span><span class="p">(</span><span class="n">x</span><span class="p">))</span><span class="w">           </span><span class="c">! a copy of the data; ctx%move_output(d) avoids the copy</span>
+
+<span class="c">! receiver</span>
+<span class="k">class</span><span class="p">(</span><span class="n">ftask_data</span><span class="p">),</span><span class="w"> </span><span class="k">allocatable</span><span class="w"> </span><span class="kd">::</span><span class="w"> </span><span class="n">d</span><span class="w"></span>
+<span class="k">call </span><span class="n">ctx</span><span class="p">%</span><span class="n">get_input</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">istat</span><span class="p">)</span><span class="w">          </span><span class="c">! input 1: from the first task in depends_on</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">istat</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">FTASK_OK</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w">            </span><span class="c">! nothing was sent: this task fails</span>
+<span class="k">select type</span><span class="w"> </span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="w"></span>
+<span class="k">type is</span><span class="w"> </span><span class="p">(</span><span class="nb">signal</span><span class="p">)</span><span class="w"></span>
+<span class="w">    </span><span class="c">! d is this task&#39;s own copy: read it, change it, or send it on with ctx%move_output</span>
+<span class="k">end select</span><span class="w"></span>
+</code></pre></div>
+
+<p>What happens to the data:</p>
+<ol>
+<li>While a task runs, it can call <code>set_output</code> (or <code>move_output</code>). Calling it again replaces the data.</li>
+<li>If the task succeeds, each task that depends on it gets a copy, made with <code>allocate(..., source=...)</code>.
+   The last one gets the original, so a chain of tasks copies nothing. If the task fails, or no task depends
+   on it (<code>ctx%n_consumers()</code> is 0), the data is discarded.</li>
+<li>When a task finishes, whatever it didn't take with <code>get_input</code> is deallocated.</li>
+</ol>
+<p>Each copy has one owner and is deallocated once, with no reference counting. Sending data doesn't start a
+task early: a task still starts only when all of its dependencies have finished and a thread is free.</p>
+<p><strong>Large data sent to many tasks.</strong> A copy exists from when the sender finishes until the receiver finishes,
+so a sender with many receivers creates all the copies at once. To share large data without copying it, put
+it behind a pointer in your type: copying a derived type copies only the address in a pointer component.
+You then manage the target yourself. Make sure it outlives every reader, that nobody changes it while others
+can read it, and don't give the type a final procedure that frees it, because every copy would run it.</p>
+<table>
+<thead>
+<tr>
+<th>Procedure (<code>ctx</code> is the task's <code>task_context</code>)</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>call ctx%set_output(d)</code> / <code>call ctx%move_output(d)</code></td>
+<td>Data for the tasks that depend on this one (copied / moved)</td>
+</tr>
+<tr>
+<td><code>ctx%n_consumers()</code></td>
+<td>How many tasks will receive it</td>
+</tr>
+<tr>
+<td><code>ctx%n_inputs()</code>, <code>ctx%input_id(k)</code>, <code>ctx%has_input(k)</code></td>
+<td>Number of inputs, the task input <code>k</code> comes from, whether it holds data</td>
+</tr>
+<tr>
+<td><code>call ctx%get_input(k, d, istat)</code></td>
+<td>Take input <code>k</code>. <code>istat</code> is <code>FTASK_OK</code>, <code>FTASK_ERR_NO_INPUT</code> (nothing sent, or already taken) or <code>FTASK_ERR_INVALID_ARGUMENT</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="api">API</h2>
+<table>
+<thead>
+<tr>
+<th>Procedure</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id = g%add_task(task, depends_on, label)</code></td>
+<td>Add a task (copied into the graph). Ids are 1, 2, 3, …</td>
+</tr>
+<tr>
+<td><code>call g%add_dependency(id, depends_on, istat)</code></td>
+<td>Task <code>id</code> will not start until task <code>depends_on</code> has finished</td>
+</tr>
+<tr>
+<td><code>call g%execute(istat, num_threads, on_error)</code></td>
+<td>Validate the graph, then run every task</td>
+</tr>
+<tr>
+<td><code>call g%validate(istat)</code> / <code>call g%toposort(order, istat)</code></td>
+<td>Check for cycles and missing tasks / get an order that respects every dependency</td>
+</tr>
+<tr>
+<td><code>g%status(id)</code>, <code>g%record(id)</code></td>
+<td>What happened to a task in the last run</td>
+</tr>
+<tr>
+<td><code>g%wall_time_of_last_run()</code>, <code>g%threads_of_last_run()</code></td>
+<td>Totals for the last run</td>
+</tr>
+<tr>
+<td><code>call g%print_report(unit)</code></td>
+<td>Table of the last run</td>
+</tr>
+<tr>
+<td><code>call g%save_svg(file, direction, istat)</code></td>
+<td>Drawing of the graph (SVG), colored by status; <code>direction</code> is <code>'LR'</code> (default) or <code>'RL'</code></td>
+</tr>
+<tr>
+<td><code>call g%save_dot(file, direction, istat)</code></td>
+<td>The same graph in the DOT language, for Graphviz</td>
+</tr>
+<tr>
+<td><code>call g%save_trace(file, istat)</code></td>
+<td>Chrome trace JSON (Perfetto, chrome://tracing)</td>
+</tr>
+<tr>
+<td><code>call g%reset()</code> / <code>call g%destroy()</code></td>
+<td>Clear the results of the last run / remove all tasks</td>
+</tr>
+</tbody>
+</table>
+<p><code>execute</code> returns <code>istat</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FTASK_OK</code></td>
+<td>Every task finished with <code>istat = 0</code></td>
+</tr>
+<tr>
+<td><code>FTASK_ERR_TASK_FAILED</code></td>
+<td>At least one task failed</td>
+</tr>
+<tr>
+<td><code>FTASK_ERR_CYCLE</code>, <code>FTASK_ERR_BAD_DEPENDENCY</code></td>
+<td>The graph is invalid; no task ran</td>
+</tr>
+<tr>
+<td><code>FTASK_ERR_INVALID_ARGUMENT</code>, <code>FTASK_ERR_BUSY</code></td>
+<td>Bad <code>num_threads</code> or <code>on_error</code> value, or the graph is already running</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>save_*</code> routines return <code>FTASK_OK</code>, <code>FTASK_ERR_IO</code> if the file can't be written,
+<code>FTASK_ERR_INVALID_ARGUMENT</code> for a bad <code>direction</code>, or <code>FTASK_ERR_LAYOUT</code> if fdot can't lay out the graph.</p>
+<p><code>on_error</code> can be:</p>
+<ul>
+<li><code>FTASK_SKIP_DEPENDENTS</code> (default): skip every task downstream of a failed one. Tasks that don't depend on
+  it keep running.</li>
+<li><code>FTASK_STOP_ALL</code>: skip every task that hasn't started yet. Tasks that are already running finish.</li>
+</ul>
+<p>Each task ends with a status of <code>FTASK_DONE</code>, <code>FTASK_FAILED</code> or <code>FTASK_SKIPPED</code> (<code>FTASK_PENDING</code> if it never ran).</p>
+<h2 id="how-it-works">How it works</h2>
+<p>Before a run, the graph is copied into plain arrays: each task's predecessors and successors, and a counter
+of each task's unfinished dependencies. The tasks with no dependencies become OpenMP tasks. When a task
+finishes, it decrements its successors' counters atomically. A successor whose counter reaches zero is
+ready: one ready successor runs next on the same thread, and the others become new OpenMP tasks. Running one
+on the same thread keeps the stack shallow on long chains of tasks.</p>
+<p>The check for cycles uses Kahn's algorithm, which doesn't recurse, so graph depth is not limited by stack
+size. See <a href="plan.md">plan.md</a> for the design.</p>
+<h2 id="using-ftask-in-your-project">Using ftask in your project</h2>
+<p>With <a href="https://fpm.fortran-lang.org">fpm</a>:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">[dependencies]</span><span class="w"></span>
+<span class="n">ftask</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">git</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;https://github.com/jacobwilliams/ftask.git&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"></span>
+</code></pre></div>
+
+<p>ftask depends on fpm's <code>openmp</code> package, so your build gets the OpenMP compiler flags automatically.</p>
+<h2 id="building-and-testing">Building and testing</h2>
+<p>The toolchain (gfortran and fpm, from conda-forge) is managed with <a href="https://pixi.sh">pixi</a>. It works on
+Linux (x86-64, ARM64), macOS (Intel, Apple Silicon) and Windows (x86-64).</p>
+<div class="codehilite"><pre><span></span><code>pixi run build                  <span class="c1"># build the library (release)</span>
+pixi run <span class="nb">test</span>                   <span class="c1"># run the tests with OpenMP</span>
+pixi run test-debug             <span class="c1"># run the tests with runtime checks and warnings turned on</span>
+pixi run test-serial            <span class="c1"># run the tests without OpenMP (see ci/serial/fpm.toml)</span>
+pixi run examples               <span class="c1"># run the examples</span>
+pixi run -e docs docs           <span class="c1"># build the API documentation with FORD into build/doc/</span>
+pixi run -e coverage coverage   <span class="c1"># line coverage of src/ into build/coverage.xml</span>
+</code></pre></div>
+
+<h2 id="known-issues">Known issues</h2>
+<ul>
+<li><strong>Windows: don't call <code>execute</code> inside another OpenMP parallel region.</strong> With gfortran's OpenMP runtime
+  (libgomp) on Windows, a parallel region nested in another one, even one with a single thread, can corrupt
+  the heap when it ends: the program crashes or hangs. <code>execute</code> opens a parallel region, so call it outside
+  of any. This includes test frameworks that wrap tests in a parallel region (test-drive's <code>run_testsuite</code>
+  does; ftask's own tests use <code>run_selected</code> instead). A graph run from inside a task is fine with the
+  default settings, because OpenMP runs that inner region on a single thread. Linux and macOS are not
+  affected.</li>
+</ul>
+<h2 id="license">License</h2>
+<p>ftask is BSD-3-Clause; see <a href="LICENSE">LICENSE</a>. It depends on <a href="https://github.com/jacobwilliams/fdot">fdot</a>,
+which is under the Eclipse Public License 2.0 because it is derived from Graphviz.</p>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="https://github.com/jacobwilliams/daglib">daglib</a> -- Directed Acyclic Graphs With Modern Fortran</li>
+<li><a href="https://github.com/sourceryinstitute/FEATS">FEATS</a> -- Framework for Extensible Asynchronous Task Scheduling</li>
+</ul>
+        </div>
+          <div class="col-md-4">
+            <div class="card card-body bg-light">
+              <h2 class="card-title">Developer Info</h2>
+              <h4 class="card-text">Jacob Williams</h4>
+              <p class="card-text"></p>
+                <div class="text-center"><div class="btn-group" role="group">
+                    
+                    <a class="btn btn-lg btn-primary" href="https://github.com/jacobwilliams"><i class="fa fa-github fa-lg"></i></a>
+                    
+                    
+                    
+                    
+                    
+                    
+                </div></div>
+            </div>
+          </div>
+      </div>
+        <div class="row">
+          <hr>
+          <div class="col-xs-6 col-sm-3">
+            <div>
+              <h3>Source Files</h3>
+              <ul><li><a href='sourcefile/ftask.f90.html'>ftask.f90</a></li><li><a href='sourcefile/ftask_constants.f90.html'>ftask_constants.f90</a></li><li><a href='sourcefile/ftask_context.f90.html'>ftask_context.f90</a></li><li><a href='sourcefile/ftask_graph.f90.html'>ftask_graph.F90</a></li><li><a href='sourcefile/ftask_kinds.f90.html'>ftask_kinds.f90</a></li><li><a href='sourcefile/ftask_report.f90.html'>ftask_report.f90</a></li><li><a href='sourcefile/ftask_task.f90.html'>ftask_task.f90</a></li></ul>
+            </div>
+            <div>
+              <ul>
+                <li><a href="./lists/files.html"><em>All source files&hellip;</em></a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-xs-6 col-sm-3">
+            <div>
+              <h3>Modules</h3>
+              <ul><li><a href='module/ftask.html'>ftask</a></li><li><a href='module/ftask_constants.html'>ftask_constants</a></li><li><a href='module/ftask_context_module.html'>ftask_context_module</a></li><li><a href='module/ftask_graph_module.html'>ftask_graph_module</a></li><li><a href='module/ftask_kinds.html'>ftask_kinds</a></li><li><a href='module/ftask_task_module.html'>ftask_task_module</a></li></ul>
+            </div>
+            <div>
+              <ul>
+                <li><a href="./lists/modules.html"><em>All modules&hellip;</em></a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-xs-6 col-sm-3">
+            <div>
+              <h3>Procedures</h3>
+              <ul><li><a href='proc/ftask_log.html'>ftask_log</a></li><li><a href='proc/integer_to_string.html'>integer_to_string</a></li><li><a href='proc/new_context.html'>new_context</a></li><li><a href='interface/procedure_task.html'>procedure_task</a></li><li><a href='proc/status_name.html'>status_name</a></li></ul>
+            </div>
+            <div>
+              <ul>
+                <li><a href="./lists/procedures.html"><em>All procedures&hellip;</em></a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-xs-6 col-sm-3">
+            <div>
+              <h3>Derived Types</h3>
+              <ul><li><a href='type/data_slot.html'>data_slot</a></li><li><a href='type/data_store.html'>data_store</a></li><li><a href='type/ftask_data.html'>ftask_data</a></li><li><a href='type/ftask_task.html'>ftask_task</a></li><li><a href='type/procedure_task.html'>procedure_task</a></li><li><a href='type/task_context.html'>task_context</a></li><li><a href='type/task_graph.html'>task_graph</a></li><li><a href='type/task_record.html'>task_record</a></li></ul>
+            </div>
+            <div>
+              <ul>
+                <li><a href="./lists/types.html"><em>All derived types&hellip;</em></a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      <hr>
+    </div> <!-- /container -->
+    <footer>
+      <div class="container">
+        <div class="row justify-content-between">
+          <div class="col">
+            <p>
+              ftask
+ was developed by Jacob Williams<br>              &copy; 2026 <a rel="license" href="http://www.freebsd.org/copyright/freebsd-doc-license.html">FreeBSD Documentation License</a>
+</p>
+          </div>
+          <div class="col">
+            <p class="text-end">
+              Documentation generated by
+              <a href="https://github.com/Fortran-FOSS-Programmers/ford">FORD</a>
+            </p>
+          </div>
+        </div>
+        <br>
+      </div> <!-- /container -->
+    </footer>
+  </body>
+</html>
